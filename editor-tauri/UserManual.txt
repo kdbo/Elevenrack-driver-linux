@@ -128,13 +128,21 @@ mutes and are not placed beside the tuner button.
 The two Master VU meters move only when fresh audio-level measurements
 are available. Without an audio-level source, or when measurements stop,
 the needles rest at the bottom of the scale and the peak lights stay off.
-MIDI traffic and the Main volume setting do not drive the meters. They
-show the connected Rack's Rig L/R signal, read through PipeWire
-(pw-record): your rig, including whichever input is set as Rig Input.
-Computer playback and inputs that are not the Rig Input do not move
-them. "Rack audio idle" means no audio is flowing; "no audio source"
-means no Rack is connected or pw-record is missing. The tuner needle
-continues to follow live tuning data from the Rack.
+MIDI traffic and the Main volume setting do not drive the meters. The
+selector below the meters chooses what they show, read through PipeWire
+(pw-record):
+
+  - RIG OUT: the connected Rack's Rig L/R signal: your rig, including
+    whichever input is set as Rig Input. Computer playback and inputs
+    that are not the Rig Input do not move the meters.
+  - PLAYBACK: the audio the computer sends to the Rack's Main Out L/R,
+    for example music or a DAW track. The rig itself does not move the
+    meters in this mode.
+
+The choice is remembered. "Rack audio idle" (or "No playback") means no
+audio is flowing; "no audio source" means no Rack is connected or
+pw-record is missing. The tuner needle continues to follow live tuning
+data from the Rack.
 
 A small green MIDI IN indicator flashes on incoming MIDI messages.
 

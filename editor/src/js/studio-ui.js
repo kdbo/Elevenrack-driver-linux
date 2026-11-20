@@ -1043,9 +1043,9 @@
     if (globals) $('master-groups').appendChild(globals);
     const ms = mk('div', { class: 'glass strip meters' },
       '<div class="vus">' +
-        '<div class="vu"><canvas id="vu-l" width="200" height="118"></canvas><div class="label">Rig out L</div></div>' +
-        '<div class="vu"><canvas id="vu-r" width="200" height="118"></canvas><div class="label">Rig out R</div></div>' +
-      '</div><div class="meter-status"><span class="vu-source" id="vu-source">Audio levels unavailable</span><span class="activity-label" title="Incoming MIDI activity"><i class="activity-led" id="midi-activity-led" aria-hidden="true"></i>MIDI IN</span></div><div class="meter-row" id="meter-row"></div>');
+        '<div class="vu"><canvas id="vu-l" width="200" height="118"></canvas><div class="label" id="vu-l-label">Rig out L</div></div>' +
+        '<div class="vu"><canvas id="vu-r" width="200" height="118"></canvas><div class="label" id="vu-r-label">Rig out R</div></div>' +
+      '</div><div class="meter-status"><span class="seg vu-tap" id="vu-tap" role="group" aria-label="VU meter source" hidden><button type="button" data-tap="rig" class="on" title="Rig Input after amp and effects (Eleven Rig L/R)">Rig out</button><button type="button" data-tap="playback" title="Computer audio sent to Main Out L/R">Playback</button></span><span class="vu-source" id="vu-source">Audio levels unavailable</span><span class="activity-label" title="Incoming MIDI activity"><i class="activity-led" id="midi-activity-led" aria-hidden="true"></i>MIDI IN</span></div><div class="meter-row" id="meter-row"></div>');
     master.appendChild(ms);
     $('meter-row').appendChild($('out-vol-group'));
     $('meter-row').appendChild($('tempo-wrap'));
@@ -1361,7 +1361,8 @@
     }
     return SCALE[SCALE.length - 1][1];
   }
-  const VU = { l: { angle: -46, last: 0 }, r: { angle: -46, last: 0 }, raf: null, ext: null, extAt: 0 };
+  const VU = { l: { angle: -46, last: 0 }, r: { angle: -46, last: 0 }, raf: null, ext: null, extAt: 0, tap: 'rig' };
+  const TAP_LABEL = { rig: 'Rig out', playback: 'Playback' };
   const activity = { midiUntil: 0 };
   function updateActivity(now) {
     const connected = typeof bridgeMidiReady !== 'undefined' && bridgeMidiReady;
@@ -1451,8 +1452,9 @@
       dbL = dbR = -Infinity;
       if (VU.ext) vuSetState('stale', 'Audio levels unavailable');
     }
-    drawMeter(cl, VU.l, dbL, now, 'RIG OUT L');
-    drawMeter(cr, VU.r, dbR, now, 'RIG OUT R');
+    const face = TAP_LABEL[VU.tap].toUpperCase();
+    drawMeter(cl, VU.l, dbL, now, face + ' L');
+    drawMeter(cr, VU.r, dbR, now, face + ' R');
     VU.raf = requestAnimationFrame(vuLoop);
   }
   function startVU() { if (!VU.raf) VU.raf = requestAnimationFrame(vuLoop); }
@@ -1468,10 +1470,32 @@
   function rmsToVu(x) { return 20 * Math.log10(Math.max(x, 1e-6)) + 18; }
   if (window.electronAPI && typeof window.electronAPI.onVuLevels === 'function') {
     window.electronAPI.onVuLevels(function (d) {
+      // Levels still in flight from the tap that was just switched away from.
+      if (d && d.tap && d.tap !== VU.tap) return;
       if (!d || d.available === false) { vuSetState('off', FALLBACK_TEXT + ' · no audio source'); return; }
-      if (!d.running) { vuSetState('idle', 'Rack audio idle'); return; }
-      vuSetState('live', 'Rig out L / R · live' + (d.rate ? ' · ' + (d.rate / 1000).toFixed(1).replace(/\.0$/, '') + ' kHz' : ''));
+      if (!d.running) { vuSetState('idle', VU.tap === 'playback' ? 'No playback' : 'Rack audio idle'); return; }
+      vuSetState('live-' + VU.tap, TAP_LABEL[VU.tap] + ' L / R · live' + (d.rate ? ' · ' + (d.rate / 1000).toFixed(1).replace(/\.0$/, '') + ' kHz' : ''));
       window.studioVU.setLevels(rmsToVu(d.l), rmsToVu(d.r));
+    });
+  }
+  // Meter source selector, offered only by a host that can switch the tap
+  // (Tauri on Linux): Rig out, or computer Playback to Main Out L/R.
+  function showTap(tap) {
+    VU.tap = TAP_LABEL[tap] ? tap : 'rig';
+    ['l', 'r'].forEach(function (side) { const el = $('vu-' + side + '-label'); if (el) el.textContent = TAP_LABEL[VU.tap] + ' ' + side.toUpperCase(); });
+    document.querySelectorAll('#vu-tap > button').forEach(function (b) { b.classList.toggle('on', b.dataset.tap === VU.tap); });
+  }
+  if (window.electronAPI && typeof window.electronAPI.setVuSource === 'function') {
+    const seg = $('vu-tap');
+    seg.hidden = false;
+    window.electronAPI.getVuSource().then(showTap).catch(function () {});
+    seg.addEventListener('click', function (e) {
+      const b = e.target.closest('button[data-tap]');
+      if (!b || b.dataset.tap === VU.tap) return;
+      window.electronAPI.setVuSource(b.dataset.tap).then(function (tap) {
+        showTap(tap);
+        vuSetState('switch-' + VU.tap, TAP_LABEL[VU.tap] + ' · connecting…');
+      }).catch(function (err) { appLog('VU meter source: ' + (err && err.message || err)); });
     });
   }
 

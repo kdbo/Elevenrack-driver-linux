@@ -60,3 +60,10 @@ test('MIDI pacing uses a native wait with the requested duration', async () => {
   await context.sleep(35);
   assert.deepEqual(JSON.parse(JSON.stringify(calls.at(-1))),['host_call',{method:'midiDelay',args:[35]}]);
 });
+test('VU meter source is read and switched through the native host', async () => {
+  const {context,calls}=load(async (command,args) => args.method==='getVuSource'?'rig':args.args?.[0]);
+  assert.equal(await context.electronAPI.getVuSource(),'rig');
+  assert.equal(await context.electronAPI.setVuSource('playback'),'playback');
+  assert.deepEqual(JSON.parse(JSON.stringify(calls.slice(-2))),
+    [['host_call',{method:'getVuSource',args:[]}],['host_call',{method:'setVuSource',args:['playback']}]]);
+});

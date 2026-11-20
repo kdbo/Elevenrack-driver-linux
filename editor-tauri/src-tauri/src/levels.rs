@@ -1,23 +1,73 @@
 // SPDX-License-Identifier: MIT
-// Rig Out L/R levels for the VU meters. pw-record captures only the Rig L/R
-// channels of the connected Rack's PipeWire capture node; nothing is stored.
+// Levels for the VU meters. pw-record captures two channels of the connected
+// Rack's PipeWire nodes; nothing is stored. Rig out reads the Eleven Rig L/R
+// capture channels; Playback reads the monitor of Main Out L/R, the audio the
+// computer sends to the Rack.
 use crate::midi::ConnectedCard;
 use serde_json::{json, Value};
 use std::{
     io::Read,
     process::{Child, Command, Stdio},
-    sync::mpsc,
+    sync::{mpsc, Arc, Mutex},
     thread,
     time::{Duration, Instant},
 };
 
 const UPDATES_PER_SECOND: u32 = 30;
 
+/// What the VU meters measure.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Tap {
+    /// Eleven Rig L/R capture channels: the processed Rig Input.
+    RigOut,
+    /// Monitor of Main Out L/R: computer playback through the Rack.
+    Playback,
+}
+
+impl Tap {
+    pub fn name(self) -> &'static str {
+        match self {
+            Tap::RigOut => "rig",
+            Tap::Playback => "playback",
+        }
+    }
+    pub fn from_name(name: &str) -> Option<Self> {
+        match name {
+            "rig" => Some(Tap::RigOut),
+            "playback" => Some(Tap::Playback),
+            _ => None,
+        }
+    }
+    fn media_class(self) -> &'static str {
+        match self {
+            Tap::RigOut => "Audio/Source",
+            Tap::Playback => "Audio/Sink",
+        }
+    }
+    // Direction and channel names of the node's L/R ports.
+    fn ports(self) -> (&'static str, [&'static str; 2]) {
+        match self {
+            Tap::RigOut => ("out", ["Rig L", "Rig R"]),
+            Tap::Playback => ("in", ["Main Out L", "Main Out R"]),
+        }
+    }
+    fn missing(self) -> &'static str {
+        match self {
+            Tap::RigOut => "Rack audio node not found",
+            Tap::Playback => "Rack playback node not found",
+        }
+    }
+}
+
+/// The tap selected in the editor, shared with the level meter.
+pub type SelectedTap = Arc<Mutex<Tap>>;
+
 #[derive(Debug, PartialEq)]
 struct Source {
     node: String,
     channels: [String; 2],
     rate: u32,
+    tap: Tap,
 }
 
 fn number(value: &Value) -> Option<u32> {
@@ -44,8 +94,9 @@ fn graph_rate(dump: &[Value]) -> Option<u32> {
         .or_else(|| get("clock.rate"))
 }
 
-// The Rack capture node on `card` and the positions of its Rig L/R ports.
-fn find_source(dump: &[Value], card: i32, card_id: Option<&str>) -> Option<Source> {
+// The Rack node for `tap` on `card` and the positions of its L/R ports.
+fn find_source(dump: &[Value], card: i32, card_id: Option<&str>, tap: Tap) -> Option<Source> {
+    let (direction, names) = tap.ports();
     let paths = [Some(card.to_string()), card_id.map(str::to_string)];
     let on_card = |path: &str| {
         paths
@@ -59,7 +110,7 @@ fn find_source(dump: &[Value], card: i32, card_id: Option<&str>) -> Option<Sourc
             .map(|o| &o["info"]["props"])
             .find(|p| {
                 p["node.id"].as_u64() == Some(node)
-                    && p["port.direction"] == "out"
+                    && p["port.direction"] == direction
                     && p["port.name"].as_str().is_some_and(|n| n.ends_with(name))
             })
             .and_then(|p| p["audio.channel"].as_str().map(str::to_string))
@@ -68,13 +119,13 @@ fn find_source(dump: &[Value], card: i32, card_id: Option<&str>) -> Option<Sourc
         .filter(|o| o["type"] == "PipeWire:Interface:Node")
         .find_map(|o| {
             let props = &o["info"]["props"];
-            if props["media.class"] != "Audio/Source"
+            if props["media.class"] != tap.media_class()
                 || !props["api.alsa.path"].as_str().is_some_and(on_card)
             {
                 return None;
             }
             let id = o["id"].as_u64()?;
-            let channels = [port_channel(id, "Rig L")?, port_channel(id, "Rig R")?];
+            let channels = [port_channel(id, names[0])?, port_channel(id, names[1])?];
             let running = o["info"]["params"]["Format"]
                 .as_array()
                 .and_then(|f| f.first())
@@ -83,21 +134,33 @@ fn find_source(dump: &[Value], card: i32, card_id: Option<&str>) -> Option<Sourc
                 node: props["node.name"].as_str()?.to_string(),
                 channels,
                 rate: running.or_else(|| graph_rate(dump)).unwrap_or(48000),
+                tap,
             })
         })
 }
 
-fn locate(card: i32) -> Option<Source> {
+fn locate(card: i32, tap: Tap) -> Option<Source> {
     let output = Command::new("pw-dump")
         .stderr(Stdio::null())
         .output()
         .ok()?;
     let dump: Vec<Value> = serde_json::from_slice(&output.stdout).ok()?;
     let id = std::fs::read_to_string(format!("/proc/asound/card{card}/id")).ok();
-    find_source(&dump, card, id.as_deref().map(str::trim))
+    find_source(&dump, card, id.as_deref().map(str::trim), tap)
 }
 
 fn spawn(source: &Source) -> std::io::Result<Child> {
+    // Playback records the sink's monitor ports; it never feeds the sink.
+    let monitor = if source.tap == Tap::Playback {
+        " stream.capture.sink = true"
+    } else {
+        ""
+    };
+    let properties = format!(
+        "{{ stream.dont-remix = true node.dont-reconnect = true \
+         node.name = \"eleven-rack-editor-meters\" \
+         node.description = \"Eleven Rack Editor meters\"{monitor} }}"
+    );
     Command::new("pw-record")
         .args(["--raw", "--format", "s16", "--channels", "2"])
         .args(["--channel-map", &source.channels.join(",")])
@@ -105,13 +168,7 @@ fn spawn(source: &Source) -> std::io::Result<Child> {
         .args(["--target", &source.node])
         // Large latency so the meter never lowers the graph quantum.
         .args(["--latency", "4096"])
-        .args([
-            "-P",
-            "{ stream.dont-remix = true node.dont-reconnect = true \
-             node.name = \"eleven-rack-editor-meters\" \
-             node.description = \"Eleven Rack Editor meters\" }",
-            "-",
-        ])
+        .args(["-P", &properties, "-"])
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::null())
@@ -150,7 +207,13 @@ fn read_levels(mut input: impl Read, window: usize, levels: mpsc::Sender<(f64, f
     }
 }
 
-fn meter(card: &ConnectedCard, expected: i32, source: &Source, emit: &impl Fn(Value)) {
+fn meter(
+    card: &ConnectedCard,
+    expected: i32,
+    selected: &SelectedTap,
+    source: &Source,
+    emit: &impl Fn(Value),
+) {
     let Ok(mut child) = spawn(source) else {
         emit(json!({"available":false,"reason":"pw-record unavailable"}));
         thread::sleep(Duration::from_secs(5));
@@ -160,17 +223,19 @@ fn meter(card: &ConnectedCard, expected: i32, source: &Source, emit: &impl Fn(Va
     let (sender, receiver) = mpsc::channel();
     let window = (source.rate / UPDATES_PER_SECOND).max(1) as usize;
     thread::spawn(move || read_levels(stdout, window, sender));
+    let (rate, tap) = (source.rate, source.tap.name());
     let (mut last, mut idle) = (Instant::now(), false);
-    while *card.lock().unwrap() == Some(expected) {
+    // Restart when the Rack changes or the editor selects another tap.
+    while *card.lock().unwrap() == Some(expected) && *selected.lock().unwrap() == source.tap {
         match receiver.recv_timeout(Duration::from_millis(250)) {
             Ok((l, r)) => {
                 (last, idle) = (Instant::now(), false);
-                emit(json!({"available":true,"running":true,"l":l,"r":r,"rate":source.rate}));
+                emit(json!({"available":true,"running":true,"l":l,"r":r,"rate":rate,"tap":tap}));
             }
             Err(mpsc::RecvTimeoutError::Timeout) => {
                 if !idle && last.elapsed() > Duration::from_millis(500) {
                     idle = true;
-                    emit(json!({"available":true,"running":false}));
+                    emit(json!({"available":true,"running":false,"tap":tap}));
                 }
             }
             // pw-record exited, e.g. because the Rack was unplugged.
@@ -182,7 +247,7 @@ fn meter(card: &ConnectedCard, expected: i32, source: &Source, emit: &impl Fn(Va
 }
 
 /// Follow the connected Rack and emit `vu-levels` payloads for the renderer.
-pub fn start(card: ConnectedCard, emit: impl Fn(Value) + Send + 'static) {
+pub fn start(card: ConnectedCard, selected: SelectedTap, emit: impl Fn(Value) + Send + 'static) {
     thread::spawn(move || {
         // Report each unavailable reason once, not on every retry.
         let mut unavailable: Option<&str> = None;
@@ -198,13 +263,14 @@ pub fn start(card: ConnectedCard, emit: impl Fn(Value) + Send + 'static) {
                 thread::sleep(Duration::from_secs(1));
                 continue;
             };
-            let Some(source) = locate(current) else {
-                report(Some("Rack audio node not found"));
+            let tap = *selected.lock().unwrap();
+            let Some(source) = locate(current, tap) else {
+                report(Some(tap.missing()));
                 thread::sleep(Duration::from_secs(2));
                 continue;
             };
             report(None);
-            meter(&card, current, &source, &emit);
+            meter(&card, current, &selected, &source, &emit);
             thread::sleep(Duration::from_millis(500));
         }
     });
@@ -235,24 +301,66 @@ mod tests {
 
     #[test]
     fn finds_rig_channels_on_the_connected_card_and_keeps_the_running_rate() {
-        let source = find_source(&dump("hw:1,0", json!([{"rate":44100}])), 1, None).unwrap();
+        let rig = dump("hw:1,0", json!([{"rate":44100}]));
         assert_eq!(
-            source,
+            find_source(&rig, 1, None, Tap::RigOut).unwrap(),
             Source {
                 node: "alsa_input.usb-Digidesign_Eleven_Rack-01.capture.0.0".into(),
                 channels: ["AUX2".into(), "AUX3".into()],
                 rate: 44100,
+                tap: Tap::RigOut,
             }
         );
-        assert!(find_source(&dump("hw:2,0", json!([])), 1, None).is_none());
-        assert!(find_source(&dump("hw:11,0", json!([])), 1, None).is_none());
-        assert!(find_source(&dump("hw:Rack,0", json!([])), 1, Some("Rack")).is_some());
+        let other_card = dump("hw:2,0", json!([]));
+        assert!(find_source(&other_card, 1, None, Tap::RigOut).is_none());
+        let two_digit_card = dump("hw:11,0", json!([]));
+        assert!(find_source(&two_digit_card, 1, None, Tap::RigOut).is_none());
+        let named_card = dump("hw:Rack,0", json!([]));
+        assert!(find_source(&named_card, 1, Some("Rack"), Tap::RigOut).is_some());
     }
 
     #[test]
     fn idle_node_uses_the_forced_graph_rate() {
-        let source = find_source(&dump("hw:1,0", json!([])), 1, None).unwrap();
+        let source = find_source(&dump("hw:1,0", json!([])), 1, None, Tap::RigOut).unwrap();
         assert_eq!(source.rate, 96000);
+    }
+
+    #[test]
+    fn playback_reads_main_out_from_the_cards_sink_node() {
+        let port = |id: u64, name: &str, channel: &str| {
+            json!({"id":id,"type":"PipeWire:Interface:Port","info":{"props":{
+                "node.id":61,"port.direction":"in","port.name":name,"audio.channel":channel}}})
+        };
+        let mut graph = dump("hw:1,0", json!([]));
+        graph.extend([
+            json!({"id":61,"type":"PipeWire:Interface:Node","info":{"props":{
+                "media.class":"Audio/Sink","api.alsa.path":"hw:1,0",
+                "node.name":"alsa_output.usb-Digidesign_Eleven_Rack-01.playback.0.0"},
+                "params":{"Format":[{"rate":48000}]}}}),
+            port(80, "Re-Amp L", "AUX2"),
+            port(81, "Main Out L", "AUX0"),
+            port(82, "Main Out R", "AUX1"),
+        ]);
+        assert_eq!(
+            find_source(&graph, 1, None, Tap::Playback).unwrap(),
+            Source {
+                node: "alsa_output.usb-Digidesign_Eleven_Rack-01.playback.0.0".into(),
+                channels: ["AUX0".into(), "AUX1".into()],
+                rate: 48000,
+                tap: Tap::Playback,
+            }
+        );
+        // The capture node's Rig ports never stand in for playback.
+        let capture_only = dump("hw:1,0", json!([]));
+        assert!(find_source(&capture_only, 1, None, Tap::Playback).is_none());
+    }
+
+    #[test]
+    fn tap_names_round_trip_and_reject_unknown_values() {
+        for tap in [Tap::RigOut, Tap::Playback] {
+            assert_eq!(Tap::from_name(tap.name()), Some(tap));
+        }
+        assert_eq!(Tap::from_name("main"), None);
     }
 
     #[test]

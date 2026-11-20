@@ -20,7 +20,7 @@
   const methods = ['getBridgeStatus','restartBridge','quitApp','checkAvidEditor','startWatchdog','stopWatchdog',
     'getSavedMode','saveMode','chooseRack','getSavedPorts','savePorts','getBankCache','saveBankCache',
     'getToneKnobOrder','saveToneKnobOrder','getNumberDisplayMode','saveNumberDisplayMode','getZoom','setZoom',
-    'getStartupMode','getAppVersion','checkUpdates','showUpdateOffer','getMidiStackStatus',
+    'getStartupMode','getAppVersion','checkUpdates','showUpdateOffer','getMidiStackStatus','getVuSource','setVuSource',
     'setWin11UploadWarnDisabled','setWin11StartupAck','logWrite','getLogPath','getLogsEnabled',
     'saveTfx','getCapturesDir','loadTfxDialog','chooseCapturesDir','resetCapturesDir','openPath',
     'openUserManual','getLogsDir','chooseExportDir','exportBank','chooseImportSource','readImportBank'];

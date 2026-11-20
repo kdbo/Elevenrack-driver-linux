@@ -156,9 +156,11 @@ This preparation is not yet full hardware/UI parity certification. In particular
 - Automatic release updates are unavailable, avoiding offers to install an
   Electron release over it. Windows/macOS-specific watchdog and MIDI-stack hooks
   have Linux compatibility responses; no Windows/macOS port is claimed here.
-- The VU meters show the connected Rack's Rig L/R capture channels through
-  `pw-record` (PipeWire). Computer playback and inputs that are not the Rig Input
-  do not move them. Without `pw-record` they report no audio source.
+- The VU meters read the connected Rack through `pw-record` (PipeWire). A
+  selector chooses the tap, saved as `vuSource`: *Rig out* records the Rig L/R
+  capture channels; *Playback* records the monitor of the Rack sink's Main Out
+  L/R (`stream.capture.sink`), i.e. computer playback. Without `pw-record` they
+  report no audio source. Playback metering is not yet verified on hardware.
 - Review window-state persistence, optional startup flags and accessibility.
 
 Build a development package:

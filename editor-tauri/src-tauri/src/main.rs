@@ -95,13 +95,14 @@ fn main() {
         .setup(move |app| {
             let root = app.path().app_data_dir()?;
             let host = Arc::new(host::Host::new(root, logs).map_err(std::io::Error::other)?);
+            let meter_tap = host.meter_tap.clone();
             app.manage(host);
             let (events, receiver) = mpsc::channel::<Value>();
             let card = midi::ConnectedCard::default();
             app.manage(midi::MidiService::start(events, disabled, card.clone()));
             if !disabled {
                 let handle = app.handle().clone();
-                levels::start(card, move |payload| {
+                levels::start(card, meter_tap, move |payload| {
                     let _ = handle.emit("vu-levels", payload);
                 });
             }

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 use crate::{
     files,
+    levels::{SelectedTap, Tap},
     midi::MidiService,
     protocol::{decode_7bit, safe_name, tfx},
 };
@@ -12,6 +13,7 @@ use std::{
     path::{Path, PathBuf},
     sync::{
         atomic::{AtomicBool, Ordering},
+        Arc,
         Mutex,
     },
     time::{SystemTime, UNIX_EPOCH},
@@ -28,6 +30,8 @@ pub struct Host {
     pub logs: bool,
     pub frontend_ready: AtomicBool,
     pub frontend_errors: AtomicBool,
+    /// VU meter source, persisted as `vuSource` and shared with the level meter.
+    pub meter_tap: SelectedTap,
 }
 impl Host {
     pub fn new(root: PathBuf, logs: bool) -> Result<Self, String> {
@@ -43,6 +47,10 @@ impl Host {
         if !settings.is_object() {
             return Err("Preview settings must be a JSON object".into());
         }
+        let tap = settings["vuSource"]
+            .as_str()
+            .and_then(Tap::from_name)
+            .unwrap_or(Tap::RigOut);
         Ok(Self {
             root,
             settings: Mutex::new(settings),
@@ -51,6 +59,7 @@ impl Host {
             logs,
             frontend_ready: AtomicBool::new(false),
             frontend_errors: AtomicBool::new(false),
+            meter_tap: Arc::new(Mutex::new(tap)),
         })
     }
     fn get(&self, key: &str, fallback: Value) -> Result<Value, String> {
@@ -265,6 +274,16 @@ impl Host {
                 json!({"status":"unsupported","message":"Automatic release updates are disabled for this Tauri development build."}),
             ),
             "showUpdateOffer" => Ok(json!(false)),
+            "getVuSource" => {
+                let tap = *self.meter_tap.lock().map_err(|_| "Meter tap lock failed")?;
+                Ok(json!(tap.name()))
+            }
+            "setVuSource" => {
+                let tap = Tap::from_name(&string(0)?).ok_or("Unknown VU meter source")?;
+                self.set("vuSource", json!(tap.name()))?;
+                *self.meter_tap.lock().map_err(|_| "Meter tap lock failed")? = tap;
+                Ok(json!(tap.name()))
+            }
             "getLogsEnabled" => Ok(json!(self.logs)),
             "getLogPath" => Ok(json!(self.root.join("logs/editor.log"))),
             "getLogsDir" => Ok(json!(self.root.join("logs"))),
@@ -413,6 +432,17 @@ mod tests {
         let host = Host::new(root.clone(), false).unwrap();
         assert_eq!(host.get("zoomFactor", json!(1)), Ok(json!(1.2)));
         assert!(!root.join("settings.json.tmp").exists());
+        fs::remove_dir_all(root).unwrap();
+    }
+    #[test]
+    fn vu_meter_source_defaults_to_rig_out_and_is_restored() {
+        let root = std::env::temp_dir().join(format!("eleven-tauri-vu-{}", std::process::id()));
+        let host = Host::new(root.clone(), false).unwrap();
+        assert_eq!(*host.meter_tap.lock().unwrap(), Tap::RigOut);
+        host.set("vuSource", json!("playback")).unwrap();
+        drop(host);
+        let host = Host::new(root.clone(), false).unwrap();
+        assert_eq!(*host.meter_tap.lock().unwrap(), Tap::Playback);
         fs::remove_dir_all(root).unwrap();
     }
 }
