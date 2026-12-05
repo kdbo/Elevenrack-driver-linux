@@ -16,9 +16,18 @@ location instead. Moving a Rack to another USB port requires selecting it again.
 No unique USB serial was exposed by either of the two units tested on this host.
 The friendly number alone is therefore not a permanent identity of a physical unit.
 
+With custom firmware exposing the User IR INFO protocol, the Tauri editor reads
+the device UUID from each Rig MIDI pair. Its device selector shows a unique UUID
+prefix; hover over it for the complete UUID. Saved editor selections follow the
+UUID if a unit moves to another USB port. If a saved UUID cannot be read, or
+two units report the same UUID, the editor asks for a choice instead of
+automatically selecting by USB location. Stock firmware without a UUID continues
+to use the USB location. UUID discovery is read-only and does not change the
+current Rack's rig or User IR slots.
+
 The driver UI and editor show their Device selector only with multiple connected
 Racks. With a single Rack, selection is automatic and the selector is hidden. Clock source, hardware status, monitoring,
-Rig Input, firmware cache and meters follow that choice. Replies from an earlier
+Rig Input, firmware readback and meters follow that choice. Replies from an earlier
 selection are discarded after switching. If only one Rack remains connected, it is selected automatically after pending
 operations finish. The editor reloads before using that unit. With two units and no
 selection, controls wait for an explicit choice. With one unit, it is selected
@@ -71,7 +80,7 @@ The display names contain spaces; CLI selectors remain the internal IDs above.
 
 ## Validation
 
-Automated tests cover ambiguous selection, missing devices, per-device caches,
+Automated tests cover ambiguous selection, missing devices, per-device settings,
 USB identity independent of card number, cross-device MIDI pair rejection,
 wrong-device shared Rig Input requests, and frontend pair grouping. The existing
 bridge suite remains covered. Hardware checks with both connected units confirmed

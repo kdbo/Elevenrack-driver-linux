@@ -32,6 +32,8 @@ async function parseSysEx(data) {
   // to be caught before the Avid-only guard below would otherwise
   // silently drop it.
   if (data[0] === 0xF0 && data[1] === 0x7E) return handleIdentityReply(data);
+  if (data[0] === 0xF0 && data[1] === 0x13 && data[2] === 0x0B &&
+      data[3] === 0x00 && data[5] === 0x79) return handleUserIrMessage(data);
   if (data[0] !== 0xF0 || data[1] !== 0x13 || data[2] !== 0x0B ||
       (data[3] !== 0x0F && data[3] !== 0x0E)) return;
 
@@ -1325,8 +1327,8 @@ function routeFormatBAmpMessage(data) {
   const v0      = data[9];
   const val     = (v0 >= 0x40) ? (v0 - 0x40) : (v0 + 64);
   appLog('CMD 0x11 FORMAT-B paramLo=0x' + paramLo.toString(16).padStart(2,'0') + ' v0=0x' + v0.toString(16).padStart(2,'0'));
-  if (paramLo === 0x15) { const idx = CAB_V0_TO_INDEX[v0]; if (idx !== undefined) updateCabTypeDisplay(idx); return; }
-  if (paramLo === 0x16) { const idx = MIC_V0_TO_INDEX[v0]; if (idx !== undefined) updateMicTypeDisplay(idx); return; }
+  if (paramLo === 0x15) { const idx = userIrCabIndex(v0); if (idx !== undefined) updateCabTypeDisplay(idx); return; }
+  if (paramLo === 0x16) { const idx = userIrMicIndex(v0); if (idx !== undefined) updateMicTypeDisplay(idx); return; }
   if (paramLo === 0x17) { updateAxisDisplay(v0 === 0x3F); return; }
   if (paramLo === 0x18) { updateBreakupDisplay(val); return; }
   appLog('CMD 0x11 FORMAT-B unhandled paramLo=0x' + paramLo.toString(16).padStart(2,'0'));
@@ -1353,14 +1355,14 @@ function routeAmpBlockParam(paramLo, v0, val) {
   // to inherit whatever a DIFFERENT amp's edit left in the shared bin.
   // Charlie's own design, 2026-09-03.
   if (paramLo === 0x15) {
-    const idx = CAB_V0_TO_INDEX[v0];
+    const idx = userIrCabIndex(v0);
     if (idx !== undefined) updateCabTypeDisplay(idx);
     else appLog('CMD 0x11 cab type unknown v0=0x' + v0.toString(16).padStart(2,'0'));
     captureAmpPatchLoadSnapshot(paramLo);
     return;
   }
   if (paramLo === 0x16) {
-    const idx = MIC_V0_TO_INDEX[v0];
+    const idx = userIrMicIndex(v0);
     if (idx !== undefined) updateMicTypeDisplay(idx);
     else appLog('CMD 0x11 mic type unknown v0=0x' + v0.toString(16).padStart(2,'0'));
     captureAmpPatchLoadSnapshot(paramLo);

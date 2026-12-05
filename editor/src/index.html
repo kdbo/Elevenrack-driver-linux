@@ -611,6 +611,41 @@
   .ctrl-dd { display: flex; flex-direction: column; gap: 3px; }
   .ctrl-dd label { font-size: 11px; color: var(--label); text-transform: uppercase; letter-spacing: 0.5px; }
   .ctrl-dd select { background: #1a1a1a; color: var(--text); border: 1px solid var(--border-dim); border-radius: 4px; padding: 4px 8px; font-size: 13px; }
+  #user-ir-manage { background: #24292c; color: var(--text); border: 1px solid var(--border-dim); border-radius: 4px; padding: 4px 9px; cursor: pointer; }
+  .user-ir-dialog { position: fixed; inset: 0; margin: auto; width: min(690px, calc(100vw - 48px)); max-height: calc(100vh - 48px); overflow: auto; padding: 0; color: #e7ecee; background: #171c23; border: 1px solid #4a535d; border-radius: 16px; box-shadow: 0 24px 80px #000c; }
+  .user-ir-dialog::backdrop { background: #000a; }
+  .user-ir-dialog h2 { margin: 4px 0; font-size: 22px; color: #f4f5f4; letter-spacing: -.02em; }
+  .user-ir-dialog p { margin: 0; line-height: 1.4; color: #a7b0b8; }
+  .user-ir-dialog input, .user-ir-dialog select, .user-ir-dialog button { color: #e7ecee; background: #272e36; border: 1px solid #48535d; border-radius: 6px; padding: 7px 10px; font-size: 12px; }
+  .user-ir-dialog button { cursor: pointer; }
+  .user-ir-dialog button:hover:not(:disabled) { border-color: #db995b; color: #ffe0be; }
+  .user-ir-dialog button:disabled { opacity: .5; cursor: default; }
+  .ir-manager { padding: 22px 24px 20px; }
+  .ir-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 20px; }
+  .ir-header p { font: 11px monospace; overflow-wrap: anywhere; }
+  .ir-eyebrow { color: #e3a262; font-size: 10px; font-weight: 700; letter-spacing: .16em; }
+  .user-ir-dialog .ir-close { padding: 2px 9px; font-size: 20px; line-height: 1.2; }
+  .ir-table-wrap { overflow-x: auto; border: 1px solid #37414b; border-radius: 10px; }
+  .ir-table { width: 100%; border-collapse: collapse; text-align: left; font-size: 13px; }
+  .ir-table th { padding: 9px 13px; color: #909da9; background: #222a32; font-size: 10px; letter-spacing: .12em; text-transform: uppercase; }
+  .ir-table td { padding: 7px 13px; border-top: 1px solid #313a43; }
+  .ir-table tbody tr:nth-child(even) { background: #ffffff06; }
+  .ir-number { width: 45px; color: #e3a262; font: 12px monospace; }
+  .ir-slot-name { font-weight: 600; }
+  .ir-slot-empty { color: #7e8993; }
+  .ir-actions { text-align: right; white-space: nowrap; }
+  .user-ir-dialog .ir-action { margin-left: 5px; padding: 5px 8px; font-size: 11px; }
+  .ir-upload-panel { margin-top: 14px; padding: 13px; border: 1px solid #614d3c; border-radius: 9px; background: #29231f; }
+  .ir-upload-panel[hidden] { display: none; }
+  .ir-upload-heading { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .ir-upload-fields { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; }
+  .ir-upload-fields label { display: flex; flex-direction: column; gap: 5px; color: #aeb8bf; font-size: 11px; }
+  .ir-upload-fields input[type=file] { max-width: 230px; }
+  .ir-upload-fields label.ir-check { flex-direction: row; align-items: center; padding-bottom: 8px; }
+  .user-ir-dialog .ir-primary { border-color: #b9773d; background: #754923; color: #fff1dd; }
+  .ir-footer { display: flex; justify-content: space-between; align-items: end; gap: 16px; margin-top: 16px; }
+  .ir-footer p { max-width: 480px; font-size: 11px; }
+  #ir-status { display: block; color: #e3a262; margin-top: 7px; font-size: 11px; }
 
   /* "Loaded" option marker (2026-09-02, Charlie's ask) — bold + --blue on
      whichever <option> matches the value a dropdown showed right after the
@@ -1571,10 +1606,12 @@
             <option value="12">4x12 Green 25W</option>
             <option value="13">4x12 Green 20W</option>
             <option value="14">8x10 Blue Line</option>
+            <option value="15" id="user-ir-cab-option" hidden disabled>User IR</option>
           </select>
+          <button type="button" id="user-ir-manage" hidden title="Manage User IR slots">Manage IRs…</button>
         </div>
         <div class="ctrl-dd">
-          <label>Mic</label>
+          <label id="mic-type-label" for="mic-type-select">Mic</label>
           <select id="mic-type-select" style="min-width:140px;">
             <option value="-1" disabled selected>— Mic —</option>
             <option value="0">Dynamic 7</option>
@@ -3710,6 +3747,7 @@ document.getElementById('about-overlay').addEventListener('click', function(e) {
 <script src="js/fx-transport.js"></script>   <!-- per-effect-panel sends, split from transport.js 7/27 -->
 <script src="js/capture-scan.js"></script>
 <script src="js/bank-transfer.js"></script>   <!-- Export All Rigs, 2026-08-10 -->
+<script src="js/user-ir.js"></script>
 <script src="js/sysex-handler.js"></script>
 <script src="js/tuner.js"></script>
 <script src="js/patch-nav.js"></script>

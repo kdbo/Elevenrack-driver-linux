@@ -886,6 +886,8 @@ body.studio .card h3 { font-size: 10px; letter-spacing: .14em; text-transform: u
 body.studio .kv { display: grid; grid-template-columns: 60px 1fr; align-items: center; gap: 7px; min-width: 0; }
 body.studio .kv > .label, body.studio .kv .ctrl-dd label, body.studio .kv .ctrl-tog label, body.studio .kv .sctrl label { font-size: 9.5px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); font-weight: 700; }
 body.studio .kv .ctrl-dd, body.studio .kv .ctrl-tog, body.studio .kv .sctrl { display: contents; }
+body.studio #user-ir-row[hidden] { display: none; }
+body.studio #user-ir-manage:not([hidden]) { justify-self: start; font-size: 11px; }
 body.studio .kv select { width: 100%; min-width: 0 !important; padding: 4px 18px 4px 7px; font-size: 11.5px; }
 body.studio .kv .tog-btn { justify-self: start; padding: 4px 10px; font-size: 11px; }
 body.studio .kv .sctrl-row { gap: 8px; min-width: 0; }

@@ -1509,6 +1509,7 @@ function updateCabTypeDisplay(index) {
     // <select>'s .value is what's visually deferred.
     sel.dataset.value = String(index);
     deferPaintOrRun(function() { sel.value = String(index); syncLoadedMarker(sel, 'cab-type-select'); });
+    if (typeof userIrUpdateControls === 'function') userIrUpdateControls();
   }
   appLog('Cab type: ' + CAB_TYPE_LIST[index].name + ' (index=' + index + ')');
 }

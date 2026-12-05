@@ -175,6 +175,7 @@ function connectBridgeWs() {
     bridgeWs.onclose = function() {
       bridgeReady = false;
       bridgeMidiReady = false;
+      resetUserIr();
       document.getElementById('midi-dot').classList.remove('connected');
       document.getElementById('midi-label').textContent = 'Bridge disconnected';
       setStatus('Bridge disconnected — retrying...');
@@ -208,6 +209,8 @@ function handleBridgeMsg(msg) {
     case 'connected':
       linuxConnectedDeviceId = msg.deviceId || null;
       bridgeMidiReady = true;
+      resetUserIr();
+      setTimeout(requestUserIrInfo, 1000);
       clearTimeout(startupGateTimer);
       hideStartupGate();
       splashSetProgress('Eleven Rack found — reading current patch...', 0.6);
@@ -275,6 +278,7 @@ function handleBridgeMsg(msg) {
       }, 2000);
       break;
     case 'disconnected':
+      resetUserIr();
       linuxConnectedDeviceId = null;
       bridgeMidiReady = false;
       document.getElementById('midi-dot').classList.remove('connected');
@@ -302,7 +306,7 @@ function handleBridgeMsg(msg) {
         handleTunerCC(msg.bytes[2]);
       }
       if (typeof patchCacheRecord === 'function') patchCacheRecord(msg.bytes);
-      parseSysEx(msg.bytes || []);
+      for (const frame of collectMidiSysEx(msg.bytes || [])) parseSysEx(frame);
       break;
     case 'error':
       appLog('Bridge error: ' + msg.message);
@@ -327,50 +331,117 @@ function handleBridgeMsg(msg) {
 // Never infer a pair from list order or duplicate display names.
 var rackPickerPending = false;
 var linuxConnectedDeviceId = null;
+var rackUuidByDevice = {};
+var rackUuidProbeInProgress = false;
+var midiSysExParts = [];
+function collectMidiSysEx(bytes) {
+  const complete = [];
+  for (const byte of bytes) {
+    if (byte >= 0xf8) continue;
+    if (byte === 0xf0) midiSysExParts = [byte];
+    else if (midiSysExParts.length) {
+      if (byte >= 0x80 && byte !== 0xf7) { midiSysExParts = []; continue; }
+      midiSysExParts.push(byte);
+      if (byte === 0xf7) { complete.push(midiSysExParts); midiSysExParts = []; }
+      else if (midiSysExParts.length > 65536) midiSysExParts = [];
+    }
+  }
+  return complete;
+}
 function linuxRackPairs(devices) {
   var groups = {};
   (devices || []).forEach(function(d) {
     if (!d.deviceId || !/eleven.*rack/i.test(d.name || '') || /external/i.test(d.name || '')) return;
-    var group = groups[d.deviceId] || (groups[d.deviceId] = { id: d.deviceId, label: d.desc, ins: [], outs: [] });
+    var uuid = typeof rackUuidByDevice !== 'undefined' ? rackUuidByDevice[d.deviceId] : null;
+    var group = groups[d.deviceId] || (groups[d.deviceId] = { id: d.deviceId, name: d.desc, uuid: uuid || null, ins: [], outs: [] });
     if (d.kind === 'in') group.ins.push(d);
     if (d.kind === 'out') group.outs.push(d);
   });
-  return Object.values(groups).filter(g => g.ins.length === 1 && g.outs.length === 1);
+  var pairs = Object.values(groups).filter(g => g.ins.length === 1 && g.outs.length === 1);
+  pairs.forEach(function(pair) {
+    var length = 8;
+    if (pair.uuid) while (length < pair.uuid.length && pairs.some(other => other !== pair && other.uuid && other.uuid !== pair.uuid && other.uuid.slice(0, length) === pair.uuid.slice(0, length))) length++;
+    pair.label = pair.name + (pair.uuid ? ' · ' + pair.uuid.slice(0, length) : ' · UUID unavailable');
+    pair.fullLabel = pair.name + (pair.uuid ? ' · ' + pair.uuid : ' · UUID unavailable');
+  });
+  return pairs;
+}
+async function probeLinuxRackUuids(pairs, devices) {
+  if (!window.electronAPI || typeof window.electronAPI.probeRackUuid !== 'function') return;
+  for (const pair of pairs) {
+    if (bridgePorts !== devices) return;
+    if (pair.id === linuxConnectedDeviceId && bridgeMidiReady) {
+      if (typeof userIrInfo !== 'undefined' && userIrInfo && userIrInfo.uuid) rackUuidByDevice[pair.id] = userIrInfo.uuid;
+      continue;
+    }
+    try {
+      const result = await window.electronAPI.probeRackUuid(pair.ins[0].index, pair.outs[0].index);
+      if (bridgePorts !== devices) return;
+      if (result && result.deviceId === pair.id) rackUuidByDevice[pair.id] = result.uuid || null;
+    } catch (error) { rackUuidByDevice[pair.id] = null; }
+  }
+}
+function rememberConnectedRackUuid(uuid) {
+  if (!linuxConnectedDeviceId || !bridgeMidiReady || !uuid) return;
+  rackUuidByDevice[linuxConnectedDeviceId] = uuid;
+  const pair = linuxRackPairs(bridgePorts).find(p => p.id === linuxConnectedDeviceId);
+  if (!pair) return;
+  const picker = document.getElementById('rack-device-select');
+  const option = Array.from(picker.options).find(o => o.value === pair.id);
+  if (option) { option.textContent = pair.label; option.title = pair.fullLabel; }
+  picker.title = pair.fullLabel;
+  window.electronAPI.savePorts({deviceId:pair.id, deviceUuid:uuid, inIndex:pair.ins[0].index,
+    inName:pair.ins[0].name, outIndex:pair.outs[0].index, outName:pair.outs[0].name}).catch(function() {});
 }
 function populateLinuxRacks(devices) {
   var pairs = linuxRackPairs(devices);
+  Object.keys(rackUuidByDevice).forEach(function(id) { if (!pairs.some(p => p.id === id)) delete rackUuidByDevice[id]; });
   var picker = document.getElementById('rack-device-select');
   var connectedPair = pairs.find(p => p.id === linuxConnectedDeviceId);
   picker.innerHTML = '';
   var empty = document.createElement('option'); empty.value = ''; empty.textContent = 'Select Eleven Rack…'; picker.appendChild(empty);
   pairs.forEach(function(pair) {
-    var option = document.createElement('option'); option.value = pair.id; option.textContent = pair.label; picker.appendChild(option);
+    var option = document.createElement('option'); option.value = pair.id; option.textContent = pair.label; option.title = pair.fullLabel; picker.appendChild(option);
   });
   picker.style.display = pairs.length > 1 ? '' : 'none';
   if (bridgeMidiReady && connectedPair) {
     bridgeInIdx = connectedPair.ins[0].index; bridgeOutIdx = connectedPair.outs[0].index;
     picker.value = connectedPair.id;
-    picker.title = connectedPair.label;
+    picker.title = connectedPair.fullLabel;
+    if (!rackUuidProbeInProgress && pairs.some(p => p.id !== linuxConnectedDeviceId && !(p.id in rackUuidByDevice))) {
+      rackUuidProbeInProgress = true;
+      probeLinuxRackUuids(pairs, devices).finally(function() {
+        rackUuidProbeInProgress = false;
+        if (bridgePorts === devices) populateLinuxRacks(devices);
+      });
+    }
     return; // Adding the other Rack must not reconnect or navigate this one.
   }
   if (rackPickerPending) return;
   rackPickerPending = true;
   window.electronAPI.getSavedPorts().then(async function(saved) {
-    var selected = saved && saved.deviceId;
-    var pair = pairs.find(p => p.id === selected);
-    if (!selected && saved && saved.inName && saved.outName) {
+    await probeLinuxRackUuids(pairs, devices);
+    if (bridgePorts !== devices) return;
+    pairs = linuxRackPairs(devices);
+    picker.innerHTML = '';
+    var blank = document.createElement('option'); blank.value = ''; blank.textContent = 'Select Eleven Rack…'; picker.appendChild(blank);
+    pairs.forEach(function(p) { var opt=document.createElement('option'); opt.value=p.id; opt.textContent=p.label; opt.title=p.fullLabel; picker.appendChild(opt); });
+    var selected = saved && saved.deviceId, savedUuid = saved && saved.deviceUuid;
+    var uuidMatches = savedUuid ? pairs.filter(p => p.uuid === savedUuid) : [];
+    var pair = savedUuid ? (uuidMatches.length === 1 ? uuidMatches[0] : null) : pairs.find(p => p.id === selected);
+    if (!savedUuid && !selected && saved && saved.inName && saved.outName) {
       var legacyMatches = pairs.filter(p => p.ins[0].name === saved.inName && p.outs[0].name === saved.outName);
       if (legacyMatches.length === 1) pair = legacyMatches[0];
     }
-    if (pairs.length === 1) pair = pairs[0];
-    if (!pair && pairs.length > 1) {
+    if (!savedUuid && pairs.length === 1) pair = pairs[0];
+    if (!pair && pairs.length > 0) {
       clearTimeout(startupGateTimer);
-      var choice = await window.electronAPI.chooseRack(pairs.map(p => ({id:p.id,label:p.label})));
+      var choice = await window.electronAPI.chooseRack(pairs.map(p => ({id:p.id,label:p.fullLabel})));
       pair = pairs.find(p => p.id === choice);
     }
     if (pair && bridgePorts === devices) {
       picker.value = pair.id;
-      picker.title = pair.label;
+      picker.title = pair.fullLabel;
       if (hasCompletedInitialConnect && linuxConnectedDeviceId !== pair.id) {
         await switchLinuxRack(pair); return;
       }
@@ -392,7 +463,7 @@ async function switchLinuxRack(pair) {
   bridgeReady = false;
   if (bridgeWs && typeof bridgeWs.drain === 'function') await bridgeWs.drain();
   await window.electronAPI.savePorts({deviceId:pair.id, inIndex:pair.ins[0].index,
-    inName:pair.ins[0].name, outIndex:pair.outs[0].index, outName:pair.outs[0].name});
+    deviceUuid:pair.uuid || null, inName:pair.ins[0].name, outIndex:pair.outs[0].index, outName:pair.outs[0].name});
   window.location.reload();
 }
 var rackDevicePicker = document.getElementById('rack-device-select');
@@ -495,6 +566,7 @@ function connectBridgeMidi(inIdx, outIdx, devices) {
   var outDev = (devices || bridgePorts).find(d => d.index === outIdx);
   window.electronAPI.savePorts({
     deviceId: inDev ? inDev.deviceId : null,
+    deviceUuid: inDev && typeof rackUuidByDevice !== 'undefined' ? rackUuidByDevice[inDev.deviceId] || null : null,
     inIndex:  inIdx,
     inName:   inDev  ? inDev.name  : null,
     outIndex: outIdx,
@@ -686,11 +758,12 @@ function sendCabParamWrite(paramLo, v127) {
   let v0;
   if (paramLo === 0x15) {
     // Cab type: direct lookup
-    v0 = CAB_INDEX_TO_V0[v127];
+    v0 = userIrSupported() && v127 >= 0 && v127 < 16
+      ? (0x40 + Math.round(v127 * 127 / 15)) & 0x7f : CAB_INDEX_TO_V0[v127];
     if (v0 === undefined) { appLog('sendCabParamWrite: invalid cab index ' + v127); return false; }
   } else if (paramLo === 0x16) {
     // Mic type: direct lookup
-    v0 = MIC_INDEX_TO_V0[v127];
+    v0 = userIrActive() ? userIrMicValue(v127) : MIC_INDEX_TO_V0[v127];
     if (v0 === undefined) { appLog('sendCabParamWrite: invalid mic index ' + v127); return false; }
   } else {
     // Axis, bypass, breakup: standard encoding

@@ -33,6 +33,7 @@ async fn host_call(
         let result = host.call(&app, &midi, &method, &args);
         if [
             "saveTfx",
+            "saveUserIr",
             "loadTfxDialog",
             "readImportBank",
             "exportBank",
@@ -55,6 +56,16 @@ async fn host_call(
 }
 fn main() {
     let args: Vec<String> = std::env::args().collect();
+    if args.iter().any(|a| a == "--probe-uuids") {
+        match midi::probe_uuids() {
+            Ok(reply) => println!("{}", serde_json::to_string_pretty(&reply).unwrap()),
+            Err(error) => {
+                eprintln!("{error}");
+                std::process::exit(1);
+            }
+        }
+        return;
+    }
     if args.iter().any(|a| a == "--probe-midi") {
         match midi::probe_identity() {
             Ok(reply) => println!("{}", serde_json::to_string_pretty(&reply).unwrap()),

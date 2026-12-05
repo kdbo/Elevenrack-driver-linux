@@ -390,7 +390,7 @@ let appRevealed         = false;
 // timeout, or any reply that isn't in the allowlist below, blocks the
 // reveal — see checkInitialPopulateReady/armFirmwareCheckTimeout
 // (transport.js).
-// "0153" (Build 0.1.5.3, firmware v2.0 — the first ERXP release) added
+// "0153" (build 153, firmware v2.0.2 as reported by a Rack front panel) added
 // 2026-09-11 on a user report of their rack's reported build; NOT
 // independently verified against this app's command set the way 0157
 // was — see CONTRIBUTING.md.

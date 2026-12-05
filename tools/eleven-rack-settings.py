@@ -222,31 +222,10 @@ def firmware_cache_path():
     return directory / 'devices' / key / 'firmware.json'
 
 
-def cached_firmware_version():
-    try:
-        value = json.loads(firmware_cache_path().read_text()).get('firmware')
-        return value if isinstance(value, str) and 0 < len(value) < 100 else None
-    except (OSError, ValueError, AttributeError):
-        return None
-
-
 def firmware_version():
-    try:
-        version = read_firmware_version()
-    except (RuntimeError, OSError, ValueError, subprocess.TimeoutExpired):
-        cached = cached_firmware_version()
-        if cached:
-            return cached + ' (saved)'
-        raise
-    try:
-        path = firmware_cache_path()
-        path.parent.mkdir(parents=True, exist_ok=True)
-        temporary = path.with_suffix('.%d.tmp' % os.getpid())
-        temporary.write_text(json.dumps({'firmware': version}) + '\n')
-        temporary.replace(path)
-    except OSError:
-        pass  # A preferences write failure must not hide the live version.
-    return version
+    # USB location and the Rack's serial are not reliable physical identities.
+    # A cached version could therefore belong to a different unit on this port.
+    return read_firmware_version()
 
 
 def read_firmware_version():
@@ -262,9 +241,9 @@ def read_firmware_version():
             build = message[-4:].decode('ascii', errors='replace')
             if not re.fullmatch(r'[0-9]{4}', build):
                 continue
-            version = {'0157': '2.0.1', '0153': '2.0'}.get(build)
-            return ('%s · Build %s' % (version, '.'.join(build)) if version
-                    else 'Build ' + '.'.join(build))
+            version = {'0157': '2.0.1', '0153': '2.0.2'}.get(build)
+            return ('%s · Build %s' % (version, build) if version
+                    else 'Build ' + build)
     raise RuntimeError('Firmware unavailable (no identity reply).')
 
 

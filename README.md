@@ -83,7 +83,7 @@ python3 tools/build-deb.py
 Install it through APT so package dependencies are resolved:
 
 ```sh
-sudo apt install ./build/packages/eleven-rack-driver_0.1.2~beta5_all.deb
+sudo apt install ./build/packages/eleven-rack-driver_0.1.2~rc4_all.deb
 ```
 
 Matching headers for the target kernel must be available. Close audio
@@ -128,61 +128,54 @@ channel routing, buffer settings, and troubleshooting.
 
 ## Validation and distribution compatibility
 
-This remains an experimental beta. A five-second, 8-channel recording at
-48 kHz contained signal, and playback of that recording through the Eleven
-Rack was confirmed audible. Ubuntu 24.04 LTS with HWE kernel
-`7.0.0-38-generic` was also reported to install and work with beta5.
-These results do not establish validation of every rate, control, kernel,
-or sustained simultaneous recording and playback.
+The current releases are 0.1.2 release candidates. On Ubuntu 26.04 the
+driver has been used for long recording and playback sessions on a
+development laptop with an Eleven Rack, and it also runs on a second
+machine (Ubuntu Studio 26.04). 0.1.2 rc1 has been confirmed to install
+and work on Arch Linux, Fedora 43, Fedora 44 and Ubuntu. Long audio tests
+have been done on one laptop with one Rack only; not every rate, control,
+kernel and hardware combination has been tested.
 
 ## Distribution test matrix
 
-Status as of 2026-10-09, for x86_64/amd64. **Passed** means the stated check
-succeeded; **Partial** means limited testing; **Not tested** means no result
-is recorded. A successful build does not establish full distribution support.
+Status as of 2026-11-10, for x86_64/amd64, from the 0.1.2 rc3 package build
+(the driver is the same in rc4). **Passed** means the check succeeded on the
+kernel shown; **User-confirmed** means that release was installed and
+used on that distribution; **Not tested** means no result is recorded.
 
-| Distribution | Package | Package build/check | Driver compilation | Package installation | Audio on hardware |
-| --- | --- | --- | --- | --- | --- |
-| Ubuntu 24.04 LTS | `.deb` | Not tested on this OS | Passed: `6.8.0-31-generic` | Not tested | Not tested |
-| Ubuntu 24.04 LTS, HWE 7.0 | `.deb` | beta5 built/checked on development host | Passed: `7.0.0-38-generic` HWE sources/headers | Passed: beta5, user-confirmed on VM | Specific audio tests not recorded |
-| Ubuntu 24.10 | `.deb` | Not tested on this OS | Passed: `6.11.0-8-generic` | Not tested | Not tested |
-| Ubuntu 25.04 | `.deb` | Not tested on this OS | Passed: `6.14.0-15-generic` | Not tested | Not tested |
-| Ubuntu 25.10 | `.deb` | Not tested on this OS | Passed: `6.17.0-5-generic` | Not tested | Not tested |
-| Ubuntu 26.04 LTS | `.deb` | Passed locally | Passed: `7.0.0-38-generic` | Partial: beta4 installed on development host | Partial: capture and playback at 48 kHz |
-| Ubuntu 26.10 beta | `.deb` | Not tested on this OS | Passed: `7.3.0-9-generic` | Not tested | Not tested |
-| Fedora Workstation | `.rpm` proposed; not implemented | Not tested | Not tested | Not tested | Not tested |
-| Debian | `.deb` adaptation not validated | Not tested | Not tested | Not tested | Not tested |
-| openSUSE | `.rpm` proposed; not implemented | Not tested | Not tested | Not tested | Not tested |
-| Arch Linux | PKGBUILD/AUR proposed; not implemented | Not tested | Not tested | Not tested | Not tested |
+| Distribution | Packages | Driver build in CI (DKMS) | Package installation in CI | Installed and used by the user |
+| --- | --- | --- | --- | --- |
+| Ubuntu 24.04 LTS | `.deb` | Passed: `6.8.0-149-generic` | Passed | Not tested |
+| Ubuntu 24.04 LTS, HWE | `.deb` | Passed: `7.0.0-42-generic` | Passed | User-confirmed (beta5, VM) |
+| Ubuntu 24.10 | `.deb` | Passed: `6.11.0-29-generic` | Passed | Not tested |
+| Ubuntu 25.04 | `.deb` | Passed: `6.14.0-37-generic` | Passed | Not tested |
+| Ubuntu 25.10 | `.deb` | Passed: `6.17.0-41-generic` | Passed | Not tested |
+| Ubuntu 26.04 LTS | `.deb` | Passed: `7.0.0-43-generic` | Passed | User-confirmed (rc1); long audio tests on hardware |
+| Ubuntu 26.10 | `.deb` | Passed: `7.3.0-10-generic` | Passed | Not tested |
+| Fedora 43 | `.rpm` | Passed: `7.3.3-100.fc43` | Passed | User-confirmed (rc1) |
+| Fedora 44 | `.rpm` | Passed: `6.19.10-300.fc44`, `7.3.3-200.fc44` | Passed | User-confirmed (rc1) |
+| CentOS Stream 10 | `.rpm` (DKMS from EPEL) | Passed: `6.12.0-281.el10` | Passed | Not tested |
+| Arch Linux | `.pkg.tar.zst` | Module built against `7.2.14.arch1-1` | Not tested in CI (package metadata and checksums only) | User-confirmed (rc1) |
+| Debian | none | Not tested | Not tested | Not tested |
+| openSUSE | none | Not tested | Not tested | Not tested |
 
-The Ubuntu driver compilation checks used matching sources and headers on the
-Ubuntu 26.04 development host, rather than separate installations of each OS.
-Exact kernel versions, fingerprints, and historical build
-results are in [the build matrix](docs/compatibility-builds.json) and
-[the HWE regression result](docs/hwe-build.json).
-HWE/OEM kernels, other architectures, and later kernel updates are not covered.
-The additional distributions above are candidates, not supported targets.
-
-The user confirmed on 2026-10-09 that beta5 installs and works on the Ubuntu
-24.04 VM with HWE kernel `7.0.0-38-generic`, resolving beta4's missing-source
-failure. Specific audio scenarios, reboot, upgrade/removal, and Secure Boot
-results were not reported for this VM.
-
-The beta4 installation check confirms the package is installed on the existing
-development host; clean installation, upgrade, removal, and reboot validation
-are still pending. The hardware result covers a five-second capture and audible
-playback at 48 kHz with an earlier driver revision, not complete testing of the
-current packaged driver. See [the hardware investigation](docs/investigation.md).
-Simultaneous recording/playback, sustained audio, REAPER audio, Secure Boot,
-and all controls/rates still need full validation.
+The CI checks run in containers with each distribution's own kernel headers
+and sources: they build the driver with DKMS for the kernels shown and
+install the driver and editor packages together. On Fedora and CentOS they
+also check the editor's libraries and remove both packages again; the
+Ubuntu build starts the editor once without MIDI hardware. They do not test
+audio, latency or a reboot on real hardware.
+Other architectures, Secure Boot and later kernel updates are not covered.
+On Fedora and CentOS, building for a kernel the package was not built with
+needs internet access.
 
 Build workflows are maintained in the private
 [ElevenRack-builds repository](https://github.com/kdbo/ElevenRack-builds).
-The universal Ubuntu pipeline installs and checks the same two packages across
-Ubuntu versions, including Ubuntu 24.04 GA and HWE. Its successful run has been
-confirmed; it does not provide hardware audio or physical latency validation.
-The former public workflows are stored in the external archive, with their
-paths and checksums recorded in [the archive manifest](docs/archived-workflows.json).
+Earlier build results (up to beta5) are in
+[the build matrix](docs/compatibility-builds.json) and
+[the HWE regression result](docs/hwe-build.json). The former public
+workflows are stored in the external archive, with their paths and checksums
+recorded in [the archive manifest](docs/archived-workflows.json).
 
 ## Building and temporarily testing the driver
 

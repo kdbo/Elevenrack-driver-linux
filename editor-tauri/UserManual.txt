@@ -105,6 +105,17 @@ The amp panel contains model-dependent tone controls. The adjacent card
 contains the amp model, cabinet, microphone, axis, Speaker Breakup and
 True-Z selections. Bright, Tremolo and Sync appear for applicable models.
 
+With supported custom firmware 2.0.2 build 153, the cabinet list includes
+User IR. The Mic selector becomes an IR slot selector; Manage IRs… opens the eight
+slots, with Upload, Save and Remove actions. Upload accepts mono or stereo
+WAV and saved User IR .bin backups. For WAV, choose a stereo channel or mix
+and optionally disable normalization; the editor prepares 1,024 taps at
+44.1 and 48 kHz. A .bin backup keeps its prepared audio data and can be
+restored to any slot. The Rack selects the appropriate version automatically.
+The device UUID is shown in the dialog and in the connection tooltip.
+Replacing a slot changes every rig that uses it; confirm before uploading.
+Slots may take around 30 seconds to become ready after the Rack starts.
+
 The lock, reset and # controls manage knob ordering and numeric readouts.
 An effect opens its own panel with the selected model's parameters; its
 footswitch bypasses/enables it. Return to the amp using the panel control.

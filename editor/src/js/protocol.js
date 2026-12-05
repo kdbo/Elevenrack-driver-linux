@@ -1320,11 +1320,12 @@ const CAB_TYPE_LIST = [
   { raw: 6,          name: '4x12 Green 25W'        },
   { raw: 880292400,  name: '4x12 Green 20W'        },
   { raw: 944985684,  name: '8x10 Blue Line'        },
+  { raw: 1433618770, name: 'User IR'                 },
 ];
 
 // Build reverse lookup: raw -> index (0-14)
 const CAB_RAW_TO_INDEX = {};
-CAB_TYPE_LIST.forEach(function(entry, idx) { CAB_RAW_TO_INDEX[entry.raw] = idx; });
+CAB_TYPE_LIST.forEach(function(entry, idx) { if (entry.raw !== null) CAB_RAW_TO_INDEX[entry.raw] = idx; });
 
 // Mic type index (0-7) -> display name. Confirmed 0=Dyn7, 7=Ribbon121 via TFX.
 const MIC_TYPE_NAMES = [
@@ -1355,8 +1356,9 @@ function decodeCabMicValues(body) {
     const brkRaw  = findKey(keyBytes('sldN'));
     const sldJRaw = findKey(keyBytes('sldJ')); // Cab bypass: 0=active, 1=bypassed
 
-    const cabIndex   = (cabRaw !== null && CAB_RAW_TO_INDEX[cabRaw] !== undefined)
-                         ? CAB_RAW_TO_INDEX[cabRaw] : null;
+    const mappedCab = cabRaw !== null ? CAB_RAW_TO_INDEX[cabRaw] : undefined;
+    const cabIndex = mappedCab === 15 && (typeof userIrSupported !== 'function' || !userIrSupported())
+                       ? null : (mappedCab !== undefined ? mappedCab : null);
     const micIndex   = micRaw !== null ? micRaw : null;
     const axisOn     = axisRaw !== null ? (axisRaw !== 0) : null;
     const breakupV   = brkRaw  !== null ? gateRawToV127(brkRaw) : null;

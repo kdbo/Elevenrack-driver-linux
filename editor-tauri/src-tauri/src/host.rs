@@ -331,6 +331,24 @@ impl Host {
                     Some(path) => files::load_tfx(&path.into_path().map_err(|e| e.to_string())?),
                 }
             }
+            "saveUserIr" => {
+                let name = safe_name(arg(0).as_str().unwrap_or("User IR"), 31);
+                let data: Vec<u8> = serde_json::from_value(arg(1)).map_err(|e| e.to_string())?;
+                if data.len() != 9216 || !data.starts_with(b"ERIRN001") {
+                    return Err("Invalid User IR record".into());
+                }
+                match app.dialog().file().set_title("Save User IR backup")
+                    .set_file_name(format!("{name}.bin"))
+                    .add_filter("User IR record", &["bin"]).blocking_save_file() {
+                    None => Ok(json!({"ok":false,"canceled":true})),
+                    Some(path) => {
+                        let path = path.into_path().map_err(|e| e.to_string())?;
+                        if path.is_symlink() { return Err("Refusing to overwrite a symbolic link".into()); }
+                        fs::write(&path, data).map_err(|e| e.to_string())?;
+                        Ok(json!({"ok":true,"path":path}))
+                    }
+                }
+            }
             "saveTfx" => {
                 let dir = self.captures()?;
                 let name = safe_name(arg(0).as_str().unwrap_or("capture"), 32);
