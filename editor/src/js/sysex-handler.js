@@ -540,16 +540,15 @@ function armSaveSequence(armed_slot, source, isHardware) {
 // ════════════════════════════════════════════════════════════════════
 function handleIdentityReply(data) {
   try {
-    if (data.length < 9 || data[3] !== 0x06 || data[4] !== 0x02) return;
+    if (data.length < 15 || data[3] !== 0x06 || data[4] !== 0x02 || data[data.length - 1] !== 0xF7) return;
     const revBytes = data.slice(data.length - 5, data.length - 1); // 4 bytes before F7
     const revString = Array.from(revBytes).map(b => String.fromCharCode(b)).join('');
     firmwareVersionSeen = revString;
-    firmwareOk = EXPECTED_FIRMWARE_BUILDS.includes(revString);
+    firmwareOk = /^\d{4}$/.test(revString) && Number(revString) >= MIN_FIRMWARE_BUILD;
     firmwareCheckDone = true;
     clearTimeout(firmwareCheckTimer);
     appLog('Firmware identity reply: build "' + revString + '"' +
-           (firmwareOk ? ' (matches allowed ' + EXPECTED_FIRMWARE_BUILDS.join('/') + ')'
-                       : ' — DOES NOT MATCH allowed ' + EXPECTED_FIRMWARE_BUILDS.join('/')));
+           (firmwareOk ? ' — accepted' : ' — requires a numeric build of ' + MIN_FIRMWARE_BUILD + ' or later'));
     if (typeof checkInitialPopulateReady === 'function') checkInitialPopulateReady();
   } catch(e) { appLog('handleIdentityReply error: ' + e.message); }
 }

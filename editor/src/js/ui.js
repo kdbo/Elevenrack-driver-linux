@@ -3489,21 +3489,15 @@ function showStartupGate() {
   appLog('Startup gate: rack not found within grace period — blocking');
   if (window.electronAPI) window.electronAPI.splashShowGate();
 }
-// Firmware mismatch gate (2026-08-28) — see HARDWARE SAFETY / EXPECTED_
-// FIRMWARE_BUILD (state.js) and checkInitialPopulateReady (transport.js).
-// No hide function: unlike the no-hardware gate, there's no "Try Again"
-// path that could plausibly resolve this — the rack's firmware doesn't
-// change by rescanning — so this is a one-way block for the session.
-// "0157" -> "0.1.5.7", matching how Charlie/Avid write the build number.
-function dotBuild(s) { return s ? s.split('').join('.') : s; }
-
+// Firmware mismatch gate shown when startup cannot verify the minimum build.
 function showFirmwareGate(versionSeen) {
-  appLog('Firmware gate: build ' + (versionSeen || '(no reply)') +
-         ' — does not match allowed ' + EXPECTED_FIRMWARE_BUILDS.join('/') + ' — blocking');
+  const reportedBuild = /^\d{4}$/.test(versionSeen || '') ? versionSeen : null;
+  appLog('Firmware gate: build ' + (reportedBuild || '(unverified)') +
+         ' — requires build ' + MIN_FIRMWARE_BUILD + ' or later');
   if (window.electronAPI) window.electronAPI.splashShowGate({
     reason: 'firmware',
-    reportedBuild: versionSeen ? dotBuild(versionSeen) : null,
-    expectedBuilds: EXPECTED_FIRMWARE_BUILDS.map(dotBuild)
+    reportedBuild,
+    minimumBuild: MIN_FIRMWARE_BUILD
   });
 }
 // Java-missing gate (2026-09-05) — see the bridge-status handler below,

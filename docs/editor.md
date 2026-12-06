@@ -40,7 +40,8 @@ first Linux editor and should not be imported as Linux implementations.
    macOS meter integration, and the macOS `afterPack` hook.
 4. Validate device discovery and firmware identity on physical Linux hardware,
    followed by read-only rig name, chain and parameter synchronization.
-   The fork accepts firmware builds `0157` and `0153`; preserve its gate.
+   The editor accepts numeric identity builds `0150` and later, including
+   stock firmware 2.0.1 (`0157`) and the custom 2.0.2 series.
 5. Test a reversible parameter change with readback, then rig navigation and
    disk `.tfx` handling. Validate slot writes and backup/restore separately.
 6. Package the editor separately, with Linux assets, dependencies, preserved

@@ -156,24 +156,12 @@
         '<br><br>Click Try Again to relaunch the bridge. Click Quit to close.';
       retryBtn.style.display = '';
     } else if (data && data.reason === 'firmware') {
-      // Firmware mismatch (2026-08-28) — Try Again is hidden here on
-      // purpose: the rack's firmware won't change by rescanning, so
-      // offering that button would just invite a repeat of the same
-      // block. Quit is the only real option until 11 Edit is
-      // confirmed against whatever firmware this unit is running.
-      // reportedBuild/expectedBuilds come pre-formatted ("0.1.5.7") from
-      // showFirmwareGate (ui.js) rather than hardcoded here, so this
-      // text can never drift out of sync with the actual comparison
-      // value in state.js.
       var reportedLine = data.reportedBuild
-        ? 'This system reported back firmware build "' + data.reportedBuild + '."'
-        : 'This system did not respond to the firmware version check.';
-      var expectedList = (data.expectedBuilds || []).join(' or ');
+        ? 'This system reported firmware build "' + data.reportedBuild + '".'
+        : 'The firmware check could not verify the build.';
       gateMsg.innerHTML = reportedLine +
-        '<br><br>11 Edit is only confirmed for firmware Build ' + expectedList +
-        ' (Versions 2.0 / 2.0.1).' +
-        '<br><br>Running against unverified firmware is not supported.' +
-        '<br><br>Click Quit to close.';
+        '<br><br>The editor requires firmware 2.0.1 or later (minimum reported build ' +
+        data.minimumBuild + ').<br><br>Click Quit to close.';
       retryBtn.style.display = 'none';
     } else {
       gateMsg.innerHTML = 'Unable to locate Eleven Rack. Make sure Eleven Rack is connected and turned on.<br>Click Try Again to rescan. Click Quit to close.';

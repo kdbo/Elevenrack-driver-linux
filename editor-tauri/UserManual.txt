@@ -42,7 +42,7 @@ there is a single matching input/output pair. If needed, select the Rig
 ports manually, rather than the external DIN MIDI ports.
 
 Startup checks the connection and firmware identity before showing the
-main window. Supported identity builds are 0157 and 0153. A rack already
+main window. The editor accepts numeric identity builds 0150 and later. A rack already
 in tuner mode can open directly into the tuner; closing the tuner reads
 the normal rig again.
 
@@ -105,7 +105,7 @@ The amp panel contains model-dependent tone controls. The adjacent card
 contains the amp model, cabinet, microphone, axis, Speaker Breakup and
 True-Z selections. Bright, Tremolo and Sync appear for applicable models.
 
-With supported custom firmware 2.0.2 build 153, the cabinet list includes
+With supported custom firmware 2.0.2 build 150 or later, the cabinet list includes
 User IR. The Mic selector becomes an IR slot selector; Manage IRs… opens the eight
 slots, with Upload, Save and Remove actions. Upload accepts mono or stereo
 WAV and saved User IR .bin backups. For WAV, choose a stereo channel or mix
