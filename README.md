@@ -83,7 +83,7 @@ python3 tools/build-deb.py
 Install it through APT so package dependencies are resolved:
 
 ```sh
-sudo apt install ./build/packages/eleven-rack-driver_0.1.2~rc4_all.deb
+sudo apt install ./build/packages/eleven-rack-driver_0.1.2~rc5_all.deb
 ```
 
 Matching headers for the target kernel must be available. Close audio
