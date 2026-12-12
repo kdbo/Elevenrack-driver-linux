@@ -22,7 +22,7 @@ used. The Python bridge uses ALSA sequencer MIDI and listens only on loopback
 port 57121. Close other editor instances before launching this one.
 
 Input/output selectors default to the Eleven Rack Rig ports when unambiguous.
-The firmware gate is retained (builds `0157` and `0153`). The control panel
+The firmware gate accepts numeric identity builds `0150` and later. The control panel
 also uses MIDI; concurrent control-panel/editor access is not yet validated.
 
 ## Build and check

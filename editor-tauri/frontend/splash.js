@@ -21,7 +21,7 @@
     get('gate-view').classList.add('open');
     get('btn-startup-retry').style.display = data.reason === 'firmware' ? 'none' : '';
     get('gate-msg').textContent = data.reason === 'firmware'
-      ? `Unverified firmware: ${data.reportedBuild || 'no reply'}. Supported builds: ${(data.expectedBuilds || []).join(' or ')}.`
+      ? `Unverified firmware: ${data.reportedBuild || 'build unavailable'}. Requires firmware 2.0.1 or later (minimum reported build ${data.minimumBuild}).`
       : 'Unable to locate Eleven Rack. Make sure Eleven Rack is connected and turned on. Click Try Again to rescan. Click Quit to close.';
   });
   await listen('splashChooseRack', event => {

@@ -120,8 +120,134 @@ fn port_event(ports: &[Port]) -> Value {
     json!({"type":"ports","devices":ports.iter().map(|p| json!({"index":p.index,"name":p.name,
         "kind":p.kind,"desc":p.device.as_ref().map(|d|d.1.as_str()).unwrap_or("ALSA MIDI"),"alsaClient":p.client,"deviceId":p.device.as_ref().map(|d|d.0.as_str())})).collect::<Vec<_>>()})
 }
+
+fn uuid_from_info(frame: &[u8]) -> Option<String> {
+    if frame.len() < 35
+        || frame[..9] != [0xf0, 0x13, 0x0b, 0, 0x12, 0x79, 0x60, 0, 1]
+        || frame[9] as u16 * 128 + (frame[10] as u16) < 150
+        || *frame.last()? != 0xf7
+    {
+        return None;
+    }
+    let mut bytes = Vec::new();
+    for group in frame[15..frame.len() - 1].chunks(8) {
+        let (&mask, values) = group.split_first()?;
+        for (i, &v) in values.iter().enumerate() {
+            bytes.push(v | (((mask >> i) & 1) << 7));
+        }
+    }
+    if bytes.len() != 16 || bytes[6] >> 4 != 4 || bytes[8] >> 6 != 2 {
+        return None;
+    }
+    let hex: String = bytes.iter().map(|b| format!("{b:02x}")).collect();
+    Some(format!(
+        "{}-{}-{}-{}-{}",
+        &hex[..8],
+        &hex[8..12],
+        &hex[12..16],
+        &hex[16..20],
+        &hex[20..]
+    ))
+}
+
+fn probe_uuid(input: &Port, output: &Port) -> Result<Option<String>, String> {
+    if input.client.is_none()
+        || input.client != output.client
+        || input.device.is_none()
+        || input.device != output.device
+        || !input.name.to_lowercase().contains("eleven rack")
+        || input.name.to_lowercase().contains("external")
+        || output.name.to_lowercase().contains("external")
+    {
+        return Err("Select a matching Eleven Rack Rig pair".into());
+    }
+    let mut mi = MidiInput::new("Eleven Rack Tauri UUID probe").map_err(|e| e.to_string())?;
+    let mo = MidiOutput::new("Eleven Rack Tauri UUID probe").map_err(|e| e.to_string())?;
+    let ip = mi
+        .ports()
+        .get(input.local)
+        .cloned()
+        .ok_or("MIDI input disconnected")?;
+    let op = mo
+        .ports()
+        .get(output.local)
+        .cloned()
+        .ok_or("MIDI output disconnected")?;
+    if mi.port_name(&ip).map_err(|e| e.to_string())? != input.name
+        || mo.port_name(&op).map_err(|e| e.to_string())? != output.name
+    {
+        return Err("MIDI ports changed; refresh".into());
+    }
+    mi.ignore(Ignore::None);
+    let (tx, rx) = mpsc::channel::<Vec<u8>>();
+    let _input = mi
+        .connect(
+            &ip,
+            "Eleven Rack UUID receive",
+            move |_, bytes, _| {
+                let _ = tx.send(bytes.to_vec());
+            },
+            (),
+        )
+        .map_err(|e| e.to_string())?;
+    let mut output = mo
+        .connect(&op, "Eleven Rack UUID send")
+        .map_err(|e| e.to_string())?;
+    output
+        .send(&[0xf0, 0x13, 0x0b, 0, 1, 0x79, 0x60, 0xf7])
+        .map_err(|e| e.to_string())?;
+    let deadline = Instant::now() + Duration::from_millis(1500);
+    let mut frame = Vec::new();
+    while let Ok(bytes) = rx.recv_timeout(deadline.saturating_duration_since(Instant::now())) {
+        for byte in bytes {
+            if byte == 0xf0 {
+                frame.clear();
+                frame.push(byte);
+            } else if !frame.is_empty() && byte < 0xf8 {
+                frame.push(byte);
+                if byte == 0xf7 {
+                    if let Some(uuid) = uuid_from_info(&frame) {
+                        return Ok(Some(uuid));
+                    }
+                    frame.clear();
+                }
+                if frame.len() > 1024 {
+                    frame.clear();
+                }
+            }
+        }
+        if Instant::now() >= deadline {
+            break;
+        }
+    }
+    Ok(None)
+}
 pub fn list_ports() -> Result<Value, String> {
     Ok(port_event(&ports()?))
+}
+pub fn probe_uuids() -> Result<Value, String> {
+    let found = ports()?;
+    let mut devices = Vec::new();
+    for input in found.iter().filter(|p| {
+        p.kind == "in"
+            && p.device.is_some()
+            && p.name.to_lowercase().contains("eleven rack")
+            && !p.name.to_lowercase().contains("external")
+    }) {
+        if let Some(output) = found.iter().find(|p| {
+            p.kind == "out"
+                && p.client == input.client
+                && p.device == input.device
+                && p.name == input.name
+        }) {
+            let result = probe_uuid(input, output);
+            devices.push(match result {
+                Ok(uuid) => json!({"deviceId":input.device.as_ref().map(|d|&d.0),"uuid":uuid}),
+                Err(error) => json!({"deviceId":input.device.as_ref().map(|d|&d.0),"error":error}),
+            });
+        }
+    }
+    Ok(json!({"devices":devices}))
 }
 pub fn probe_identity() -> Result<Value, String> {
     let (events, receiver) = mpsc::channel();
@@ -283,6 +409,36 @@ impl Actor {
                 Ok(Some(self.refresh()?))
             }
             "list_ports" => Ok(Some(self.refresh()?)),
+            "probe_uuid" => {
+                if self.disabled {
+                    return Err("MIDI is disabled".into());
+                }
+                let i = message["inPort"].as_u64().ok_or("Invalid MIDI input")? as usize;
+                let o = message["outPort"].as_u64().ok_or("Invalid MIDI output")? as usize;
+                let input = self
+                    .known
+                    .iter()
+                    .find(|p| p.index == i && p.kind == "in")
+                    .cloned()
+                    .ok_or("MIDI input changed")?;
+                let output = self
+                    .known
+                    .iter()
+                    .find(|p| p.index == o && p.kind == "out")
+                    .cloned()
+                    .ok_or("MIDI output changed")?;
+                if self
+                    .selected
+                    .as_ref()
+                    .is_some_and(|(a, b)| *a == input.name && *b == output.name)
+                {
+                    return Err("Active Rack is already connected".into());
+                }
+                let uuid = probe_uuid(&input, &output)?;
+                Ok(Some(
+                    json!({"uuid":uuid,"deviceId":input.device.map(|d|d.0)}),
+                ))
+            }
             "connect" => {
                 if self.disabled {
                     return Err("MIDI is disabled for this preview session".into());
@@ -432,6 +588,34 @@ impl Actor {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn info_uuid_is_decoded_and_invalid_or_old_replies_are_rejected() {
+        let uuid = [
+            0x12u8, 0x34, 0x56, 0x78, 0x9a, 0xbc, 0x4d, 0xef, 0x81, 0x23, 0x45, 0x67, 0x89, 0xab,
+            0xcd, 0xef,
+        ];
+        let mut frame = vec![
+            0xf0, 0x13, 0x0b, 0, 0x12, 0x79, 0x60, 0, 1, 1, 25, 3, 1, 0, 1,
+        ];
+        for group in uuid.chunks(7) {
+            let mask = group
+                .iter()
+                .enumerate()
+                .fold(0u8, |m, (i, b)| m | ((b >> 7) << i));
+            frame.push(mask);
+            frame.extend(group.iter().map(|b| b & 0x7f));
+        }
+        frame.push(0xf7);
+        assert_eq!(
+            uuid_from_info(&frame).as_deref(),
+            Some("12345678-9abc-4def-8123-456789abcdef")
+        );
+        frame[10] = 21;
+        assert_eq!(uuid_from_info(&frame), None);
+        frame[10] = 25;
+        frame[8] = 2;
+        assert_eq!(uuid_from_info(&frame), None);
+    }
     #[test]
     fn discovery_keeps_identical_rack_names_separate_by_usb_location() {
         let make = |index, client, id: &str, label: &str| Port {

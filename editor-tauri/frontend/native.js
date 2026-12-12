@@ -22,9 +22,12 @@
     'getToneKnobOrder','saveToneKnobOrder','getNumberDisplayMode','saveNumberDisplayMode','getZoom','setZoom',
     'getStartupMode','getAppVersion','checkUpdates','showUpdateOffer','getMidiStackStatus',
     'setWin11UploadWarnDisabled','setWin11StartupAck','logWrite','getLogPath','getLogsEnabled',
-    'saveTfx','getCapturesDir','loadTfxDialog','chooseCapturesDir','resetCapturesDir','openPath',
+    'saveTfx','saveUserIr','getCapturesDir','loadTfxDialog','chooseCapturesDir','resetCapturesDir','openPath',
     'openUserManual','getLogsDir','chooseExportDir','exportBank','chooseImportSource','readImportBank'];
   for (const method of methods) api[method] = (...args) => call(method, ...args);
+  api.probeRackUuid = (input, output) => invoke('midi_command', {
+    session:'uuid-discovery', message:{cmd:'probe_uuid', inPort:input, outPort:output}
+  });
   for (const [method, event] of Object.entries({onBridgeStatus:'bridge-status',onVuLevels:'vu-levels',
     onWatchdogAlert:'watchdog-alert',onSplashProgress:'splash-progress',onSplashShowGate:'splash-show-gate',
     onSplashHideGate:'splash-hide-gate',onStartupRetryClick:'startup-retry-click'})) {
@@ -128,6 +131,32 @@
       checks.push(visible('panel-reverb') && !visible('panel-dist') && ids.filter(visible).length === 1);
       document.querySelector('.chain-open[data-panel="reverb"]').click(); await settle();
       checks.push(visible('panel-ampcab') && ids.every(id => !visible(id)));
+      const cab = document.getElementById('cab-type-select'), previous = cab.dataset.value, previousCabValue=cab.value;
+      const irOption=document.getElementById('user-ir-cab-option');
+      userIrInfo = {build:153, ready:false, present:0, uuid:null};
+      irOption.hidden=false; irOption.disabled=false;
+      updateCabTypeDisplay(15); await settle();
+      const cabImage=document.querySelector('#amp-obj img.render-cab');
+      if (cabImage && typeof cabImage.decode === 'function') await cabImage.decode().catch(() => {});
+      checks.push(!!cabImage && /cab-userir-body\.png$/.test(cabImage.getAttribute('src')) && cabImage.naturalWidth > 0);
+      checks.push(document.getElementById('mic-type-label').textContent === 'IR slot');
+      checks.push(document.querySelector('#mic-type-select option[value="0"]').textContent.includes('Empty'));
+      checks.push(document.querySelector('#mic-type-select option[value="-1"]').textContent === '— IR slot —');
+      checks.push(document.getElementById('amp-card-title').textContent === 'Amp, cabinet & IR');
+      document.getElementById('user-ir-manage').click();
+      const irDialog = document.querySelector('dialog.user-ir-dialog');
+      checks.push(!!irDialog && irDialog.open);
+      checks.push(!!irDialog && irDialog.querySelectorAll('#ir-rows tr').length === 8 && irDialog.querySelectorAll('#ir-rows .ir-action').length === 24);
+      checks.push(!!irDialog && /\.wav/.test(irDialog.querySelector('#ir-file').accept) && /\.bin/.test(irDialog.querySelector('#ir-file').accept));
+      if (irDialog) {
+        const rect=irDialog.getBoundingClientRect();
+        checks.push(Math.abs(rect.left + rect.width/2 - innerWidth/2) < 3 && Math.abs(rect.top + rect.height/2 - innerHeight/2) < 3);
+      }
+      if (irDialog && irDialog.open) irDialog.close();
+      userIrInfo = null;
+      cab.value=previousCabValue; irOption.hidden=true; irOption.disabled=true;
+      if (previous === undefined) delete cab.dataset.value; else cab.dataset.value = previous;
+      userIrUpdateControls();
     }
     const controlLabelFontSize = parseFloat(getComputedStyle(document.querySelector('.amp .ctrl-knob label')).fontSize);
     return { initialHidden, toneDisplay, controlLabelFontSize, panelSwitches:checks, passed: controlLabelFontSize >= 11 && initialHidden && toneDisplay === 'flex' && checks.every(Boolean) };

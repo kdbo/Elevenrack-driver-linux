@@ -294,6 +294,14 @@ function drawTickKnob(canvas, value127, wrap) {
 function drawKnob(canvas, value127) {
   if (navPaintDeferred) { navPendingPaints.push(function() { drawKnob(canvas, value127); }); return; }
   const wrap0 = canvas.closest ? canvas.closest('.knob-wrap') : null;
+  if (wrap0 && wrap0.dataset.style === 'harmonizer') {
+    const max = Number(wrap0.dataset.max);
+    const value = Math.round(value127 * max / 127);
+    wrap0.style.setProperty('--dial-angle', (225 + 270 * value / max) + 'deg');
+    wrap0.setAttribute('aria-valuenow', String(value));
+    wrap0.setAttribute('aria-valuetext', value + ' ' + wrap0.dataset.unit);
+    return;
+  }
   if (wrap0 && wrap0.dataset.style === 'tick') { drawTickKnob(canvas, value127, wrap0); return; }
   const ctx = canvas.getContext('2d');
   const w = canvas.width, h = canvas.height;
@@ -1509,6 +1517,7 @@ function updateCabTypeDisplay(index) {
     // <select>'s .value is what's visually deferred.
     sel.dataset.value = String(index);
     deferPaintOrRun(function() { sel.value = String(index); syncLoadedMarker(sel, 'cab-type-select'); });
+    if (typeof userIrUpdateControls === 'function') userIrUpdateControls();
   }
   appLog('Cab type: ' + CAB_TYPE_LIST[index].name + ' (index=' + index + ')');
 }
@@ -2686,6 +2695,7 @@ function refreshBlockBypassDisplays() {
     if (st === undefined) el.classList.add('slot-unknown');
     else el.classList.add(st ? 'slot-on' : 'slot-off');
   });
+  syncHarmonizerBypass();
 }
 
 // Click a slot label = real bypass toggle.
@@ -3488,21 +3498,15 @@ function showStartupGate() {
   appLog('Startup gate: rack not found within grace period — blocking');
   if (window.electronAPI) window.electronAPI.splashShowGate();
 }
-// Firmware mismatch gate (2026-08-28) — see HARDWARE SAFETY / EXPECTED_
-// FIRMWARE_BUILD (state.js) and checkInitialPopulateReady (transport.js).
-// No hide function: unlike the no-hardware gate, there's no "Try Again"
-// path that could plausibly resolve this — the rack's firmware doesn't
-// change by rescanning — so this is a one-way block for the session.
-// "0157" -> "0.1.5.7", matching how Charlie/Avid write the build number.
-function dotBuild(s) { return s ? s.split('').join('.') : s; }
-
+// Firmware mismatch gate shown when startup cannot verify the minimum build.
 function showFirmwareGate(versionSeen) {
-  appLog('Firmware gate: build ' + (versionSeen || '(no reply)') +
-         ' — does not match allowed ' + EXPECTED_FIRMWARE_BUILDS.join('/') + ' — blocking');
+  const reportedBuild = /^\d{4}$/.test(versionSeen || '') ? versionSeen : null;
+  appLog('Firmware gate: build ' + (reportedBuild || '(unverified)') +
+         ' — requires build ' + MIN_FIRMWARE_BUILD + ' or later');
   if (window.electronAPI) window.electronAPI.splashShowGate({
     reason: 'firmware',
-    reportedBuild: versionSeen ? dotBuild(versionSeen) : null,
-    expectedBuilds: EXPECTED_FIRMWARE_BUILDS.map(dotBuild)
+    reportedBuild,
+    minimumBuild: MIN_FIRMWARE_BUILD
   });
 }
 // Java-missing gate (2026-09-05) — see the bridge-status handler below,

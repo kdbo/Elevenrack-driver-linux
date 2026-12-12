@@ -32,6 +32,8 @@ async function parseSysEx(data) {
   // to be caught before the Avid-only guard below would otherwise
   // silently drop it.
   if (data[0] === 0xF0 && data[1] === 0x7E) return handleIdentityReply(data);
+  if (data[0] === 0xF0 && data[1] === 0x13 && data[2] === 0x0B &&
+      data[3] === 0x00 && data[5] === 0x79) return handleUserIrMessage(data);
   if (data[0] !== 0xF0 || data[1] !== 0x13 || data[2] !== 0x0B ||
       (data[3] !== 0x0F && data[3] !== 0x0E)) return;
 
@@ -61,6 +63,7 @@ async function parseSysEx(data) {
     case 0x02: return handleSlotConfirm(data);
     case 0x03: return handleSaveRigResponse(data);
     case 0x05: return handlePatchName(data);
+    case 0x20: return handleHarmonizerCatalogue(data);
     case 0x21: return handleChainMap(data);
     case 0x07: return handleRigVolumeBroadcast(data);
     case 0x40: return handleTunerBroadcast(data);
@@ -536,18 +539,29 @@ function armSaveSequence(armed_slot, source, isHardware) {
 // HARDWARE SAFETY / checkInitialPopulateReady (transport.js) for why
 // this gates the startup reveal.
 // ════════════════════════════════════════════════════════════════════
+function handleHarmonizerCatalogue(data) {
+  if (!bridgeMidiReady || rackHasHarmonizer || data.length < 37 ||
+      data[4] !== 0x12 || data[6] !== HARMONIZER_MID || data[data.length - 1] !== 0xF7) return;
+  const descriptor = String.fromCharCode(...data.slice(7, 19));
+  const slotMask = data.slice(19, 24);
+  if (descriptor !== 'DigiPtchHarm' || slotMask.join(',') !== '0,0,0,1,0') return;
+
+  rackHasHarmonizer = true;
+  if (openFxHostSlot === SLOT_MOD) populateFxHostModelSelect(SLOT_MOD);
+  appLog('Rack catalogue: MOD Harmonizer available');
+}
+
 function handleIdentityReply(data) {
   try {
-    if (data.length < 9 || data[3] !== 0x06 || data[4] !== 0x02) return;
+    if (data.length < 15 || data[3] !== 0x06 || data[4] !== 0x02 || data[data.length - 1] !== 0xF7) return;
     const revBytes = data.slice(data.length - 5, data.length - 1); // 4 bytes before F7
     const revString = Array.from(revBytes).map(b => String.fromCharCode(b)).join('');
     firmwareVersionSeen = revString;
-    firmwareOk = EXPECTED_FIRMWARE_BUILDS.includes(revString);
+    firmwareOk = /^\d{4}$/.test(revString) && Number(revString) >= MIN_FIRMWARE_BUILD;
     firmwareCheckDone = true;
     clearTimeout(firmwareCheckTimer);
     appLog('Firmware identity reply: build "' + revString + '"' +
-           (firmwareOk ? ' (matches allowed ' + EXPECTED_FIRMWARE_BUILDS.join('/') + ')'
-                       : ' — DOES NOT MATCH allowed ' + EXPECTED_FIRMWARE_BUILDS.join('/')));
+           (firmwareOk ? ' — accepted' : ' — requires a numeric build of ' + MIN_FIRMWARE_BUILD + ' or later'));
     if (typeof checkInitialPopulateReady === 'function') checkInitialPopulateReady();
   } catch(e) { appLog('handleIdentityReply error: ' + e.message); }
 }
@@ -1325,8 +1339,8 @@ function routeFormatBAmpMessage(data) {
   const v0      = data[9];
   const val     = (v0 >= 0x40) ? (v0 - 0x40) : (v0 + 64);
   appLog('CMD 0x11 FORMAT-B paramLo=0x' + paramLo.toString(16).padStart(2,'0') + ' v0=0x' + v0.toString(16).padStart(2,'0'));
-  if (paramLo === 0x15) { const idx = CAB_V0_TO_INDEX[v0]; if (idx !== undefined) updateCabTypeDisplay(idx); return; }
-  if (paramLo === 0x16) { const idx = MIC_V0_TO_INDEX[v0]; if (idx !== undefined) updateMicTypeDisplay(idx); return; }
+  if (paramLo === 0x15) { const idx = userIrCabIndex(v0); if (idx !== undefined) updateCabTypeDisplay(idx); return; }
+  if (paramLo === 0x16) { const idx = userIrMicIndex(v0); if (idx !== undefined) updateMicTypeDisplay(idx); return; }
   if (paramLo === 0x17) { updateAxisDisplay(v0 === 0x3F); return; }
   if (paramLo === 0x18) { updateBreakupDisplay(val); return; }
   appLog('CMD 0x11 FORMAT-B unhandled paramLo=0x' + paramLo.toString(16).padStart(2,'0'));
@@ -1353,14 +1367,14 @@ function routeAmpBlockParam(paramLo, v0, val) {
   // to inherit whatever a DIFFERENT amp's edit left in the shared bin.
   // Charlie's own design, 2026-09-03.
   if (paramLo === 0x15) {
-    const idx = CAB_V0_TO_INDEX[v0];
+    const idx = userIrCabIndex(v0);
     if (idx !== undefined) updateCabTypeDisplay(idx);
     else appLog('CMD 0x11 cab type unknown v0=0x' + v0.toString(16).padStart(2,'0'));
     captureAmpPatchLoadSnapshot(paramLo);
     return;
   }
   if (paramLo === 0x16) {
-    const idx = MIC_V0_TO_INDEX[v0];
+    const idx = userIrMicIndex(v0);
     if (idx !== undefined) updateMicTypeDisplay(idx);
     else appLog('CMD 0x11 mic type unknown v0=0x' + v0.toString(16).padStart(2,'0'));
     captureAmpPatchLoadSnapshot(paramLo);

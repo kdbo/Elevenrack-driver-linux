@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Exercise the actual kernel monitor callbacks with injected USB failures."""
 from pathlib import Path
+import runpy
 import subprocess
 import tempfile
 
@@ -53,9 +54,6 @@ static void snd_usb_mixer_elem_free(struct snd_kcontrol *k) { free(k->private_da
 static struct snd_kcontrol *snd_ctl_new1(const struct snd_kcontrol_new *c,void *p) {
  struct snd_kcontrol *k=calloc(1,sizeof(*k)); k->private_data=p; return k; }
 static struct snd_kcontrol *created;
-static int snd_usb_mixer_add_list(struct usb_mixer_elem_list *l,struct snd_kcontrol *k,bool standard) {
- assert(!standard && (l->id==0x20 || l->id==0x80));
- if(created) { created->private_free(created); free(created); } l->kctl=k; created=k; return 0; }
 struct transfer { u16 value,index,size; u8 bytes[4]; };
 static struct transfer transfers[20];
 static int count, fail_at=-1, rollback_fails, short_at=-1;
@@ -175,12 +173,24 @@ int main(void) {
 }
 '''
 
+prepare_mixer_header = runpy.run_path(ROOT / 'packaging/prepare-driver.py')['prepare_mixer_header']
+
 with tempfile.TemporaryDirectory(prefix='eleven-monitor-test-') as tmp:
     source = Path(tmp, 'test.c')
-    header = (ROOT / 'packaging/mixer-eleven-rack.h').read_text().replace('#include <linux/mutex.h>', '')
-    source.write_text(STUBS + header + TESTS)
     binary = Path(tmp, 'test')
-    subprocess.run(['gcc', '-std=gnu11', '-Wall', '-Wextra', '-Werror',
-                    '-Wno-unused-parameter', '-Wno-unused-function', str(source), '-o', str(binary)], check=True)
-    subprocess.run([str(binary)], check=True)
+    for extra_parameter in ('', ', bool auto_index'):
+        signature = ('int snd_usb_mixer_add_list(struct usb_mixer_elem_list *l, '
+                     'struct snd_kcontrol *k, bool standard' + extra_parameter + ')')
+        header = prepare_mixer_header(signature + ';').replace('#include <linux/mutex.h>', '')
+        mixer_stub = 'static ' + signature + ' {\n'
+        if extra_parameter:
+            mixer_stub += ' assert(auto_index);\n'
+        mixer_stub += ''' assert(!standard && (l->id==0x20 || l->id==0x80));
+ if(created) { created->private_free(created); free(created); }
+ l->kctl=k; created=k; return 0; }
+'''
+        source.write_text(STUBS + mixer_stub + header + TESTS)
+        subprocess.run(['gcc', '-std=gnu11', '-Wall', '-Wextra', '-Werror',
+                        '-Wno-unused-parameter', '-Wno-unused-function', str(source), '-o', str(binary)], check=True)
+        subprocess.run([str(binary)], check=True)
 print('Monitoring writes, real readback, custom mixes, read failures, rollback and resume: PASS')

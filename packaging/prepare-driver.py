@@ -391,6 +391,21 @@ void snd_usb_audio_create_proc(struct snd_usb_audio *chip)
     return usbaudio, card, endpoint, proc
 
 
+def prepare_mixer_header(mixer_header):
+    declaration = re.search(r'\bint\s+snd_usb_mixer_add_list\s*\(([^()]*)\)\s*;',
+                            mixer_header)
+    if not declaration:
+        raise RuntimeError('Missing snd_usb_mixer_add_list declaration in mixer.h')
+    parameters = declaration[1].split(',')
+    header = Path(__file__).with_name('mixer-eleven-rack.h').read_text()
+    if len(parameters) == 3:
+        return header
+    if len(parameters) == 4:
+        # Keep ALSA's automatic index allocation for both Rack controls.
+        return re.sub(r'(snd_usb_mixer_add_list\([^;\n]+, false)\)', r'\1, true)', header)
+    raise RuntimeError('Unsupported snd_usb_mixer_add_list declaration in mixer.h')
+
+
 def prepare(root):
     original = {name: (root / name).read_text() for name in
                 ('quirks-table.h', 'implicit.c', 'format.c', 'quirks.c',
@@ -501,7 +516,7 @@ static const struct usbmix_selector_map eleven_rack_selectors[] = {
 \tcase USB_ID(0x0dba, 0xb011):
 \t\terr = snd_eleven_monitor_create(mixer);
 \t\tbreak;''' + text[end:]
-    result['mixer-eleven-rack.h'] = Path(__file__).with_name('mixer-eleven-rack.h').read_text()
+    result['mixer-eleven-rack.h'] = prepare_mixer_header((root / 'mixer.h').read_text())
     text = original['Makefile']
     marker = '# Toplevel Module Dependency'
     if marker not in text:

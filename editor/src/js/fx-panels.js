@@ -2099,15 +2099,19 @@ function currentFxHostModel(slotId) {
 function populateFxHostModelSelect(slotId) {
   const sel = document.getElementById('fxhost-model-select');
   if (!sel) return;
+  const previous = sel.value;
   const allowed = FX_HOST_ALLOWED_MIDS[slotId];
   sel.innerHTML = '';
   FX1_MODELS.forEach(function(m) {
-    if (allowed && allowed.indexOf(m.mid) === -1) return;
+    if (m.mid === HARMONIZER_MID) {
+      if (slotId !== SLOT_MOD || !rackHasHarmonizer) return;
+    } else if (allowed && !allowed.includes(m.mid)) return;
     const opt = document.createElement('option');
     opt.value = String(m.mid);
     opt.textContent = m.name;
     sel.appendChild(opt);
   });
+  if ([...sel.options].some(option => option.value === previous)) sel.value = previous;
 }
 
 function openFxHostPanel(slotId) {
@@ -2238,6 +2242,7 @@ function renderFxHostCell(cell, rowDiv) {
         lbl.textContent = cell.label;
         const sel = document.createElement('select');
         sel.id = 'fxhost-sel-' + loHex;
+        lbl.htmlFor = sel.id;
         sel.dataset.fxhostLo = loHex;
         sel.style.cssText = 'width:118px;background:#1a1a1a;color:var(--text);'
           + 'border:1px solid var(--border-dim);border-radius:4px;padding:4px 6px;font-size:12px;';
@@ -2254,10 +2259,13 @@ function renderFxHostCell(cell, rowDiv) {
         sel.addEventListener('change', function() {
           const idx = parseInt(this.value, 10);
           if (isNaN(idx) || !cell.options[idx]) return;
-          queueKnobSend('fxhost-sel:' + openFxHostSlot + ':' + loHex, function(idx2) {
+          const slotId = openFxHostSlot;
+          const model = currentFxHostModel(slotId);
+          queueKnobSend('fxhost-sel:' + slotId + ':' + loHex, function(idx2) {
+            if (openFxHostSlot !== slotId || currentFxHostModel(slotId) !== model) return;
             const v127 = cell.options[idx2].v127;
             updateFxHostKnob(cell.lo, v127);
-            if (bridgeMidiReady) sendFxHostParamWrite(openFxHostSlot, cell.lo, v127);
+            if (bridgeMidiReady) sendFxHostParamWrite(slotId, cell.lo, v127);
           }, idx);
         });
         // cell.wrapCycle (Parametric EQ, 7/31/2026 — trial run, Charlie's
@@ -2399,6 +2407,72 @@ function renderFxHostRow(rowCells, parentEl) {
   parentEl.appendChild(rowDiv);
 }
 
+function syncHarmonizerBypass() {
+  const button = document.getElementById('harmonizer-bypass');
+  if (!button) return;
+  const state = blockBypass[SLOT_MOD];
+  button.disabled = !bridgeMidiReady || openFxHostSlot !== SLOT_MOD ||
+    currentFxHostModel(SLOT_MOD)?.mid !== HARMONIZER_MID || state === undefined;
+  button.setAttribute('aria-pressed', String(state === false));
+  button.parentElement.classList.toggle('is-active', !button.disabled && state === true);
+}
+
+function buildHarmonizerControls(model) {
+  const rack = document.createElement('div');
+  rack.className = 'harmonizer-rack';
+  const face = document.createElement('div');
+  face.className = 'harmonizer-face';
+  face.innerHTML = '<div class="harmonizer-name"><strong>Dyn<span>3</span></strong><span>Harmonizer</span></div>';
+  for (const cell of model.rows[0]) {
+    renderFxHostCell(cell, face);
+    const control = face.lastElementChild;
+    if (cell.select) {
+      control.querySelector('select').selectedIndex = cell.options.findIndex(option => option.v127 === 64);
+      continue;
+    }
+    const wrap = control.querySelector('.knob-wrap');
+    wrap.dataset.style = 'harmonizer';
+    wrap.dataset.max = cell.max;
+    wrap.dataset.unit = cell.unit;
+    wrap.tabIndex = 0;
+    wrap.setAttribute('role', 'slider');
+    wrap.setAttribute('aria-label', cell.label);
+    wrap.setAttribute('aria-valuemin', '0');
+    wrap.setAttribute('aria-valuemax', String(cell.max));
+    wrap.insertAdjacentHTML('beforeend', '<span class="harmonizer-dial" aria-hidden="true"></span>');
+    const scale = document.createElement('span');
+    scale.className = 'harmonizer-scale';
+    scale.setAttribute('aria-hidden', 'true');
+    scale.innerHTML = '<span>0 ' + cell.unit + '</span><span>' + cell.max + ' ' + cell.unit + '</span>';
+    wrap.after(scale);
+    drawKnob(wrap.querySelector('canvas'), 64);
+    wrap.addEventListener('keydown', function(event) {
+      const direction = {ArrowUp:1, ArrowRight:1, ArrowDown:-1, ArrowLeft:-1}[event.key];
+      if (!direction && event.key !== 'Home' && event.key !== 'End') return;
+      event.preventDefault();
+      const current = Math.round(Number(wrap.dataset.value) * cell.max / 127);
+      const next = event.key === 'Home' ? 0 : event.key === 'End' ? cell.max :
+        Math.max(0, Math.min(cell.max, current + direction));
+      const value = Math.round(next * 127 / cell.max);
+      updateFxHostKnob(cell.lo, value);
+      sendFxHostParamWrite(openFxHostSlot, cell.lo, value);
+    });
+  }
+  const bypass = document.createElement('div');
+  bypass.className = 'harmonizer-bypass-control';
+  // The Dyn3 artwork includes the physical switch and its printed label.
+  bypass.innerHTML = '<div class="harmonizer-switch-face"><span class="harmonizer-switch-art">'
+    + '<img src="../assets/devices/dyn3-body.webp" alt=""></span>'
+    + '<span class="harmonizer-led" aria-hidden="true"></span>'
+    + '<button id="harmonizer-bypass" type="button" aria-label="Bypass" aria-pressed="false" disabled></button></div>';
+  bypass.querySelector('button').addEventListener('click', function() {
+    document.getElementById('chain-mod')?.click();
+  });
+  face.appendChild(bypass);
+  rack.appendChild(face);
+  return rack;
+}
+
 // Build the control row for the given model mid. Uncaptured models (see
 // protocol.js FX1_MODELS) show a placeholder instead of knobs — there is
 // nothing to render yet, not a bug.
@@ -2427,6 +2501,10 @@ function buildFxHostPanel(mid) {
     div.textContent = model.name + ' — paramLo layout not yet captured.';
     frag.appendChild(div);
     return { frag: frag, model: model, cellsByLo: {} };
+  }
+  if (mid === HARMONIZER_MID) {
+    frag.appendChild(buildHarmonizerControls(model));
+    return { frag: frag, model: model, cellsByLo: collectFxHostCellRefs(frag, model) };
   }
 
   // Extra side padding (2026-07-31, Charlie's Roto Speaker feedback,
@@ -2509,8 +2587,7 @@ function renderFxHostKnobs(mid) {
   const container = document.getElementById('fxhost-knob-row');
   if (!container) return;
   const built = buildFxHostPanel(mid);
-  container.innerHTML = '';
-  container.appendChild(built.frag);
+  swapInFxHostPanel(built.frag);
 }
 
 // Attaches an already-built, already-populated fragment (buildFxHostPanel)
@@ -2522,6 +2599,7 @@ function swapInFxHostPanel(frag) {
   if (!container) return;
   container.innerHTML = '';
   container.appendChild(frag);
+  syncHarmonizerBypass();
 }
 
 // ── FX-host panel paint buffering (2026-09-03 follow-up to the main-panel

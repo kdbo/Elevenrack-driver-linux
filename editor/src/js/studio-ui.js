@@ -56,7 +56,7 @@
     dc_vint_clean: 'Eleven Rack original design (DC Vintage)', dc_bass: 'Eleven Rack original design (DC Bass)',
   };
   // speakers per cab, by the cab-type-select index (protocol.js CAB_TYPE_LIST order)
-  const CAB_SPEAKERS = [1, 1, 1, 1, 2, 2, 2, 2, 4, 4, 4, 4, 4, 4, 8];
+  const CAB_SPEAKERS = [1, 1, 1, 1, 2, 2, 2, 2, 4, 4, 4, 4, 4, 4, 8, 2];
   // stompbox colours per effect panel
   const PEDALS = { 'panel-vol': 'chrome', 'panel-wah': 'black', 'panel-dist': 'orange', 'panel-fxloop': 'grey', 'panel-delay': 'green', 'panel-reverb': 'teal', 'panel-fxhost': 'blue' };
   const PEDAL_DOM = { 'panel-vol': 'vol', 'panel-wah': 'wah', 'panel-dist': 'dist', 'panel-fxloop': 'fxloop', 'panel-delay': 'delay', 'panel-reverb': 'reverb' };
@@ -65,7 +65,7 @@
   // model names and no maker's logo or lettering. Models without an entry keep
   // the family amp / category pedal above. Values are look keys in studio.css.
   const AMP_DEVICE = { plexivari: 'plexi-vari', plexi50: 'plexi-50', plexi100: 'plexi-100', j45: 'jtm45', lead800: 'lead800', ac_hi: 'ac30', tweed_bass: 'tweed-bass', tweed_lux: 'tweed-lux', lux_vib: 'lux-vib', lux_norm: 'lux-norm', black_vib: 'black-vib', black_sr: 'black-sr', black_duo: 'black-duo', black_mini: 'black-mini', blueline: 'blue-line', m2lead: 'm2-lead', sl100drive: 'sl100-drive', sl100crunch: 'sl100-crunch', sl100clean: 'sl100-clean', treadmod: 'tread-mod', treadvint: 'tread-vint', ms30: 'ms30', rb01b_red: 'rb101-red', rb01b_blue: 'rb101-blue', rb01b_green: 'rb101-green', dc_bass: 'dc-bass', dc_vint_crunch: 'dc-vint-crunch', dc_vint_od: 'dc-vint-od', dc_vint_clean: 'dc-vint-clean', dc_mod_clean: 'dc-mod-clean', dc_mod800: 'dc-mod800', dc_mod_sod: 'dc-mod-sod', dc_mod_od: 'dc-mod-od' };
-  const CAB_DEVICE = { 0: 'custom18', 1: 'lux112', 2: 'tweed112', 3: 'open115', 4: 'ac212', 5: 'blackduo212', 6: 'b30212', 7: 'silver212', 8: 'tweed410', 9: 'blacksr410', 10: 'mk1960c30', 11: 'mk1960', 12: 'basket412', 13: 'green20', 14: 'blueline810' };   // by cab-type-select index
+  const CAB_DEVICE = { 0: 'custom18', 1: 'lux112', 2: 'tweed112', 3: 'open115', 4: 'ac212', 5: 'blackduo212', 6: 'b30212', 7: 'silver212', 8: 'tweed410', 9: 'blacksr410', 10: 'mk1960c30', 11: 'mk1960', 12: 'basket412', 13: 'green20', 14: 'blueline810', 15: 'userir' };   // by cab-type-select index
   const MIC_DEVICE = { 1: 'dyn57' };        // by mic-type-select index
   const DIST_DEVICE = { 0x17: 'tri-fuzz', 0x18: 'black-op', 0x19: 'green-jrc', 0x1A: 'white-boost', 0x1B: 'dc-dist' };
   const WAH_DEVICE = { 0x23: 'shine-wah', 0x24: 'black-wah' };
@@ -121,6 +121,7 @@
     if (dom === 'fxloop' || /fx loop/.test(n)) return 'loop';
     if (/comp|dyn3|limit/.test(n)) return 'comp';
     if (/\beq\b|graphic|parametric/.test(n)) return 'eq';
+    if (n === 'harmonizer') return 'harmonizer';
     if (/pitch|octav|harmon/.test(n)) return 'pitch';
     if (/chorus|flang|phas|vibe|trem|roto|vibrato/.test(n)) return 'mod';
     if (dom === 'delay' || /delay|echo/.test(n)) return 'delay';
@@ -142,6 +143,12 @@
       case 'comp':   return box('<path d="M9.5 9 h9 M11.5 7 l-2 2 l2 2 M16.5 7 l2 2 l-2 2" ' + G + '/>');
       case 'eq':     return box('<path d="M10.5 11 v-3 M14 11 v-5 M17.5 11 v-2" ' + G + ' stroke-width="1.8"/>');
       case 'pitch':  return box('<path d="M11 11 v-5 M9 8 l2 -2 l2 2 M17 6 v5 M15 9 l2 2 l2 -2" ' + G + '/>');
+      case 'harmonizer':
+        return open + '<rect x="1" y="9" width="26" height="10" rx="1.5" fill="#222126" stroke="#8c8891"/>'
+          + '<path d="M3 11h1m-1 6h1m20-6h1m-1 6h1" stroke="#a9a5ae"/>'
+          + '<rect x="5.5" y="12.5" width="5" height="3" rx=".5" fill="#111" stroke="#b65de8" stroke-width=".7"/>'
+          + '<circle cx="13.5" cy="14" r="1.4" fill="#c6c2ca"/><circle cx="17.5" cy="14" r="1.4" fill="#c6c2ca"/>'
+          + '<circle cx="21.5" cy="12.7" r=".9" fill="#bb65f4"/><circle cx="21.5" cy="15.7" r=".8" fill="#8b8791"/></svg>';
       case 'wah':
       case 'vol':    return open + '<rect x="3" y="18" width="22" height="6" rx="2" fill="' + c + '" stroke="rgba(0,0,0,.55)"/><path d="M5 19 L23 9 L24.5 15 L6.5 24 Z" fill="#3a3d42" stroke="#0a0a0a"/><path d="M8 20 L21 12.5" stroke="rgba(255,255,255,.35)" stroke-width="1"/></svg>';
       case 'loop':   return open + '<rect x="4" y="8" width="20" height="12" rx="3" fill="' + c + '" stroke="rgba(0,0,0,.55)"/><path d="M8 14 h11 M16.5 11 l3 3 l-3 3" ' + G + '/><circle cx="8" cy="14" r="1.6" fill="#fff"/></svg>';
@@ -638,6 +645,8 @@
   // is a picture, each knob a lit picture with its pointer turned on top. ──
   const RENDERS = window.DEVICE_RENDERS || {};
   const RENDER_BASE = '../assets/devices/';
+  // User-supplied square cabinet artwork; retain the original PNG unchanged.
+  RENDERS['cab-userir'] = { img: { left: 0, top: 0, width: 760, height: 760 }, height: 760, label: 'baked' };
   const RENDER_LED = { 'green-jrc': '#ff3b2a', 'black-op': '#ff3b2a', 'white-boost': '#ff3b2a', 'dc-dist': '#ff3b2a', 'tri-fuzz': '#ff3b2a', 'orange-phaser': '#ff3b2a', 'flanger': '#c070ff', 'multi-chorus': '#3d8bff', 'roto': '#ffb43a', 'dyn3': '#a565ff', 'param-eq': '#a565ff', 'fx-loop': '#a565ff', 'eleven-sr': '#a565ff', 'dyn-delay': '#a565ff' };
   // a value with no knob in the picture (a treadle's position): a plain knob,
   // in a column left of the picture with the pedal's other controls under it (CSS px)
@@ -1016,10 +1025,18 @@
     $('amp-controls').appendChild(togRow);
     if (dock) $('amp-controls').appendChild(dock);
 
-    const ampCard = mk('div', { class: 'glass card amp-card' }, '<h3>Amp, cabinet &amp; mic</h3>');
+    const ampCard = mk('div', { class: 'glass card amp-card' }, '<h3 id="amp-card-title">Amp, cabinet &amp; mic</h3>');
     ampCard.appendChild(kv(ampDD));
     ampCard.appendChild(mk('div', { class: 'kv' }, '<span class="label">Based on*</span><span class="txt" id="amp-based">—</span>'));
-    [cabDD, micDD, axisTog, breakup, truez].forEach(c => { if (c) ampCard.appendChild(kv(c)); });
+    [cabDD, micDD].forEach(c => { if (c) ampCard.appendChild(kv(c)); });
+    const irButton = $('user-ir-manage');
+    if (irButton) {
+      const irRow = mk('div', { class: 'kv', id: 'user-ir-row' }, '<span class="label">User IR</span>');
+      irRow.hidden = true;
+      irRow.appendChild(irButton);
+      ampCard.appendChild(irRow);
+    }
+    [axisTog, breakup, truez].forEach(c => { if (c) ampCard.appendChild(kv(c)); });
     ampCard.appendChild(mk('div', { class: 'fine' }, '* Trademarks of their owners, not associated with 11 Edit or Avid. Named only to identify the amp each model is based on.'));
     const fxCard = mk('div', { class: 'glass card fx-card' },
       '<h3 id="fx-card-title">Block</h3>' +
@@ -1174,16 +1191,16 @@
     const cabSel = $('cab-type-select'), cabIdx = cabSel ? parseInt(cabSel.value, 10) : -1;
     const cabDev = CAB_DEVICE[cabIdx] || '';
     const micSel = $('mic-type-select'), micIdx = micSel ? parseInt(micSel.value, 10) : -1;
-    const micDev = MIC_DEVICE[micIdx] || '';
+    const micDev = cabIdx === 15 ? '' : (MIC_DEVICE[micIdx] || '');
     setDevice(obj, ampDev);
     if (obj.dataset.cab !== cabDev) { if (cabDev) obj.dataset.cab = cabDev; else delete obj.dataset.cab; }
     // a rendered cabinet: its picture under the grille's name plate
-    const cabRender = { basket412: 'cab-green25', green20: 'cab-green20', ac212: 'cab-ac212', tweed410: 'cab-tweed410', tweed112: 'cab-tweed112', mk1960: 'cab-1960', mk1960c30: 'cab-1960c30', open115: 'cab-1x15', lux112: 'cab-lux112', blacksr410: 'cab-blacksr410', blackduo212: 'cab-blackduo212', custom18: 'cab-custom18', blueline810: 'cab-blueline810', silver212: 'cab-silver212', b30212: 'cab-b30212' }[cabDev], cabEl = obj.querySelector('.cab');
+    const cabRender = { basket412: 'cab-green25', green20: 'cab-green20', ac212: 'cab-ac212', tweed410: 'cab-tweed410', tweed112: 'cab-tweed112', mk1960: 'cab-1960', mk1960c30: 'cab-1960c30', open115: 'cab-1x15', lux112: 'cab-lux112', blacksr410: 'cab-blacksr410', blackduo212: 'cab-blackduo212', custom18: 'cab-custom18', blueline810: 'cab-blueline810', silver212: 'cab-silver212', b30212: 'cab-b30212', userir: 'cab-userir' }[cabDev], cabEl = obj.querySelector('.cab');
     if (cabEl) {
       let ci = cabEl.querySelector(':scope > img.render-cab');
       if (cabRender && RENDERS[cabRender]) {
         if (!ci) { ci = mk('img', { class: 'render-cab', alt: '' }); cabEl.insertAdjacentElement('afterbegin', ci); }
-        const src = RENDER_BASE + cabRender + '-body.webp';
+        const src = RENDER_BASE + cabRender + (cabRender === 'cab-userir' ? '-body.png' : '-body.webp');
         if (ci.getAttribute('src') !== src) ci.setAttribute('src', src);
         const cm = RENDERS[cabRender];
         if (cm.img) Object.assign(ci.style, { left: cm.img.left + 'px', top: cm.img.top + 'px', width: cm.img.width + 'px', height: cm.img.height + 'px' });

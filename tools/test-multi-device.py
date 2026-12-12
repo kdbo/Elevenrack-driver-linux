@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import tempfile
 import unittest
+from types import SimpleNamespace
 from unittest.mock import patch
 import rack_devices
 
@@ -15,6 +16,11 @@ A={'id':'usb:a','card':1,'card_id':'Rack'}
 B={'id':'usb:b','card':2,'card_id':'Rack_1'}
 
 class DeviceTests(unittest.TestCase):
+    def test_firmware_identity_build_153(self):
+        reply = SimpleNamespace(returncode=0, stdout='F0 7E 0F 06 02 13 0B 00 01 00 30 31 35 33 F7')
+        with patch.object(settings, 'card', return_value=1), patch.object(settings.subprocess, 'run', return_value=reply):
+            self.assertEqual('2.0.2 · Build 0153', settings.read_firmware_version())
+
     def test_ambiguous_default_and_explicit_selection(self):
         with patch.object(rack_devices,'devices',return_value=[A,B]):
             with self.assertRaisesRegex(RuntimeError,'Multiple'):

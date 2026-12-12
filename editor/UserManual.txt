@@ -33,7 +33,7 @@ there is a single matching input/output pair. If needed, select the Rig
 ports manually, rather than the external DIN MIDI ports.
 
 Startup checks the connection and firmware identity before showing the
-main window. Supported identity builds are 0157 and 0153. A rack already
+main window. The editor accepts numeric identity builds 0150 and later. A rack already
 in tuner mode can open directly into the tuner; closing the tuner reads
 the normal rig again.
 
@@ -95,6 +95,23 @@ second and drag it to change the order.
 The amp panel contains model-dependent tone controls. The adjacent card
 contains the amp model, cabinet, microphone, axis, Speaker Breakup and
 True-Z selections. Bright, Tremolo and Sync appear for applicable models.
+
+On the fixed-pitch stereo Harmonizer firmware, open MOD and choose
+Harmonizer to set a named Interval, Mix, Spread and Detune (0 to 12
+cents). The Interval list includes Unison and both directions up to an
+octave. The option appears when the Rack reports
+Harmonizer support over MIDI.
+
+With supported custom firmware 2.0.2 build 150 or later, the cabinet list includes
+User IR. The Mic selector becomes an IR slot selector; Manage IRs… opens the eight
+slots, with Upload and Remove actions. Upload accepts mono or stereo WAV and
+saved User IR .bin backups. For WAV, choose a stereo channel or mix and
+optionally disable normalization; the editor prepares 1,024 taps at 44.1 and
+48 kHz. A .bin backup keeps its prepared audio data and can be restored to
+any slot. The Rack selects the appropriate version automatically.
+The device UUID is shown in the dialog and in the connection tooltip.
+Replacing a slot changes every rig that uses it; confirm before uploading.
+Slots may take around 30 seconds to become ready after the Rack starts.
 
 The lock, reset and # controls manage knob ordering and numeric readouts.
 An effect opens its own panel with the selected model's parameters; its

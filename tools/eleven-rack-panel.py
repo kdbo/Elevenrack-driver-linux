@@ -482,9 +482,7 @@ class Panel(Gtk.Window):
         version_label.set_valign(Gtk.Align.CENTER)
         title_row.pack_start(version_label, False, False, 0)
         identity.pack_start(title_row, False, False, 0)
-        saved_firmware = settings.cached_firmware_version()
-        self.firmware_label = label('Firmware: ' + saved_firmware + ' (saved)' if saved_firmware
-                                    else 'Firmware · reading…', 'subtitle')
+        self.firmware_label = label('Firmware · reading…', 'subtitle')
         identity.pack_start(self.firmware_label, False, False, 0)
         header.pack_start(identity, True, True, 0)
         self.connection = label('Checking driver…', 'subtitle')
