@@ -463,6 +463,7 @@ function sendDelayParamWrite(paramLo, v127) {
 // ════════════════════════════════════════════════════════════════════
 function sendFxHostModelChange(slotId, newMid) {
   if (!bridgeMidiReady) { appLog('sendFxHostModelChange: bridge not ready'); return false; }
+  if (newMid === HARMONIZER_MID && (slotId !== SLOT_MOD || !rackHasHarmonizer)) return false;
   if (!currentChainInput || !currentChain.length) {
     appLog('sendFxHostModelChange: no chain map yet'); return false;
   }
@@ -536,6 +537,8 @@ function sendFxHostParamWrite(slotId, paramLo, v127) {
   if (!bridgeMidiReady) return false;
   const blk = currentChain.find(b => b.slotId === slotId);
   if (!blk) { appLog('sendFxHostParamWrite: no block for slot=0x' + slotId.toString(16).padStart(2,'0')); return false; }
+  if (blk.modelId === HARMONIZER_MID &&
+      (!rackHasHarmonizer || slotId !== SLOT_MOD || !FX1_MODEL_BY_MID[HARMONIZER_MID].paramLos.includes(paramLo))) return false;
   let tail;
   if (v127 >= 127)     { tail = '3F 7F 7F 7F 0F'; }
   else if (v127 <= 0)  { tail = '40 00 00 00 00'; }

@@ -175,6 +175,7 @@ function connectBridgeWs() {
     bridgeWs.onclose = function() {
       bridgeReady = false;
       bridgeMidiReady = false;
+      rackHasHarmonizer = false;
       resetUserIr();
       document.getElementById('midi-dot').classList.remove('connected');
       document.getElementById('midi-label').textContent = 'Bridge disconnected';
@@ -185,6 +186,7 @@ function connectBridgeWs() {
       currentAmpKey = null; currentAmpName = null; currentParamHi = -1; hasReceivedAmpOutValue = false;
       currentChain = []; currentChainInput = null;  // handles are per-session, never reuse across a disconnect
       blockBypass = {}; cabBypassActive = undefined; globalCabBypass = undefined;
+      syncHarmonizerBypass();
       document.getElementById('amp-name-display').textContent = '';
       clearTimeout(bridgeReconnectTimer);
       bridgeReconnectTimer = setTimeout(connectBridgeWs, 3000);
@@ -209,6 +211,8 @@ function handleBridgeMsg(msg) {
     case 'connected':
       linuxConnectedDeviceId = msg.deviceId || null;
       bridgeMidiReady = true;
+      rackHasHarmonizer = false;
+      sendHex(REQU_HARMONIZER);
       resetUserIr();
       setTimeout(requestUserIrInfo, 1000);
       clearTimeout(startupGateTimer);
@@ -278,6 +282,7 @@ function handleBridgeMsg(msg) {
       }, 2000);
       break;
     case 'disconnected':
+      rackHasHarmonizer = false;
       resetUserIr();
       linuxConnectedDeviceId = null;
       bridgeMidiReady = false;
@@ -288,6 +293,7 @@ function handleBridgeMsg(msg) {
       currentAmpKey = null; currentAmpName = null; currentParamHi = -1; hasReceivedAmpOutValue = false;
       currentChain = []; currentChainInput = null;  // handles are per-session, never reuse across a disconnect
       blockBypass = {}; cabBypassActive = undefined; globalCabBypass = undefined;
+      syncHarmonizerBypass();
       document.getElementById('amp-name-display').textContent = '';
       break;
     case 'midi_in':

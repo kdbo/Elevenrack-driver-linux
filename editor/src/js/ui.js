@@ -294,6 +294,14 @@ function drawTickKnob(canvas, value127, wrap) {
 function drawKnob(canvas, value127) {
   if (navPaintDeferred) { navPendingPaints.push(function() { drawKnob(canvas, value127); }); return; }
   const wrap0 = canvas.closest ? canvas.closest('.knob-wrap') : null;
+  if (wrap0 && wrap0.dataset.style === 'harmonizer') {
+    const max = Number(wrap0.dataset.max);
+    const value = Math.round(value127 * max / 127);
+    wrap0.style.setProperty('--dial-angle', (225 + 270 * value / max) + 'deg');
+    wrap0.setAttribute('aria-valuenow', String(value));
+    wrap0.setAttribute('aria-valuetext', value + ' ' + wrap0.dataset.unit);
+    return;
+  }
   if (wrap0 && wrap0.dataset.style === 'tick') { drawTickKnob(canvas, value127, wrap0); return; }
   const ctx = canvas.getContext('2d');
   const w = canvas.width, h = canvas.height;
@@ -2687,6 +2695,7 @@ function refreshBlockBypassDisplays() {
     if (st === undefined) el.classList.add('slot-unknown');
     else el.classList.add(st ? 'slot-on' : 'slot-off');
   });
+  syncHarmonizerBypass();
 }
 
 // Click a slot label = real bypass toggle.

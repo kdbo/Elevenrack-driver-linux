@@ -1076,3 +1076,242 @@ body.studio #about-check-updates:hover:not(:disabled) { color: var(--amber); bor
 body.studio #about-check-updates:disabled { opacity: .55; cursor: wait; }
 body.studio .about-tabs button[aria-selected="true"] { color: var(--amber); border-color: var(--amber); }
 #about-box [role="tabpanel"][hidden] { display: none; }
+
+/* Harmonizer rack face and interactive rotary controls. */
+body.studio #panel-fxhost:has(.harmonizer-rack) {
+  width: 760px;
+  min-width: 0;
+  padding: 0;
+  gap: 0;
+  background: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+body.studio #panel-fxhost:has(.harmonizer-rack)::after,
+body.studio #panel-fxhost:has(.harmonizer-rack) :is(.pedal-jack, .pedal-glyph, .pedal-foot, .scard-title) {
+  display: none;
+}
+body.studio #panel-fxhost:has(.harmonizer-rack) .scard-hdr {
+  position: absolute;
+  bottom: 100%;
+  display: flex;
+  justify-content: flex-end;
+  padding: 0;
+}
+body.studio #panel-fxhost:has(.harmonizer-rack) #fxhost-knob-row {
+  box-sizing: border-box;
+  padding: 0 !important;
+  background: none;
+  border: 0;
+  box-shadow: none;
+}
+.harmonizer-rack {
+  box-sizing: border-box;
+  width: 760px;
+  max-width: 100%;
+  height: 145px;
+}
+.harmonizer-face {
+  --harmonizer-accent: #bb65f4;
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  display: grid;
+  grid-template-columns: minmax(80px, .95fr) minmax(142px, 1.65fr) repeat(3, minmax(68px, 1fr)) 58px;
+  align-items: stretch;
+  padding: 8px 26px;
+  color: #f5f0f8;
+  border: 1px solid #6c6872;
+  border-top-color: #b6b2ba;
+  border-radius: 6px;
+  background:
+    repeating-linear-gradient(0deg, #ffffff08 0, transparent 1px 4px),
+    linear-gradient(112deg, #262529, #1d1b20 51%, #28262b);
+  box-shadow: inset 0 1px 2px #fff3, inset 0 -2px 3px #0009, 0 5px 8px #000b;
+}
+.harmonizer-face::before, .harmonizer-face::after {
+  content: "";
+  position: absolute;
+  top: 16px;
+  width: 13px;
+  height: 7px;
+  border-radius: 5px;
+  background: #070709;
+  box-shadow: inset 0 1px 2px #000, 0 1px 0 #9e9aa4, 0 104px 0 #070709, 0 105px 0 #9e9aa4;
+  pointer-events: none;
+}
+.harmonizer-face::before { left: 7px; }
+.harmonizer-face::after { right: 7px; }
+.harmonizer-name {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 5px;
+  padding: 4px 8px;
+}
+.harmonizer-name strong {
+  font-size: 37px;
+  font-style: italic;
+  letter-spacing: -.08em;
+  line-height: 1;
+  text-shadow: 0 2px 4px #000;
+}
+.harmonizer-name strong span { color: var(--harmonizer-accent); }
+.harmonizer-name > span {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: .18em;
+}
+.harmonizer-bypass-control {
+  display: grid;
+  place-items: center;
+}
+.harmonizer-switch-face {
+  position: relative;
+  width: 32px;
+  height: 62px;
+}
+.harmonizer-switch-art {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  mask-image: linear-gradient(to right, transparent, #000 4px calc(100% - 4px), transparent),
+    linear-gradient(to bottom, transparent, #000 3px calc(100% - 3px), transparent);
+  mask-composite: intersect;
+}
+.harmonizer-switch-art img {
+  position: absolute;
+  left: -677.4px;
+  top: -44px;
+  width: 760px;
+  height: 145px;
+  max-width: none;
+  pointer-events: none;
+}
+.harmonizer-led {
+  position: absolute;
+  left: 16px;
+  top: 8.5px;
+  width: 14px;
+  height: 14px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  pointer-events: none;
+}
+.harmonizer-switch-face.is-active .harmonizer-led {
+  background: radial-gradient(circle, #fff 0 14%, var(--harmonizer-accent) 42%, transparent 72%);
+  box-shadow: 0 0 16px 3px var(--harmonizer-accent);
+}
+#panel-fxhost #harmonizer-bypass {
+  position: absolute;
+  left: 16px;
+  top: 38.5px;
+  width: 21.2px;
+  height: 21.2px;
+  transform: translate(-50%, -50%);
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+}
+#panel-fxhost #harmonizer-bypass:active { background: #0003; }
+#panel-fxhost #harmonizer-bypass:focus-visible {
+  outline: 2px solid #dfb4ff;
+  outline-offset: 2px;
+}
+#panel-fxhost #harmonizer-bypass:disabled { cursor: default; }
+#fxhost-knob-row .harmonizer-face > .ctrl-knob {
+  box-sizing: border-box;
+  width: auto;
+  min-width: 0;
+  padding: 0 8px;
+  border-left: 1px solid #b75cee95;
+  gap: 3px;
+}
+#fxhost-knob-row .harmonizer-face > .fxhost-select {
+  justify-content: center;
+  border-left: 0;
+  padding-inline: 8px 14px;
+}
+#fxhost-knob-row .harmonizer-face .ctrl-knob label {
+  color: #f5f0f8;
+  font-size: 12px;
+  font-weight: 650;
+  min-height: 20px;
+}
+#fxhost-knob-row .harmonizer-face #fxhost-sel-02 {
+  width: 100% !important;
+  appearance: none;
+  padding: 8px 29px 8px 8px !important;
+  border: 1px solid var(--harmonizer-accent) !important;
+  border-radius: 7px !important;
+  color: #f5f0f8 !important;
+  background:
+    linear-gradient(45deg, transparent 50%, var(--harmonizer-accent) 51%) calc(100% - 15px) center / 5px 5px no-repeat,
+    linear-gradient(135deg, var(--harmonizer-accent) 50%, transparent 51%) calc(100% - 10px) center / 5px 5px no-repeat,
+    #141317 !important;
+  font-size: 13px !important;
+}
+.harmonizer-face .knob-wrap[data-style="harmonizer"] {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: conic-gradient(from 225deg, #a23de2, #dc98ff 135deg, #a23de2 270deg, transparent 270deg);
+  filter: drop-shadow(0 4px 3px #0009);
+}
+.harmonizer-face :is(.knob-wrap, select):focus-visible {
+  outline: 2px solid #dfb4ff;
+  outline-offset: 3px;
+}
+.harmonizer-face canvas { display: none; }
+.harmonizer-dial {
+  position: absolute;
+  inset: 5%;
+  border-radius: 50%;
+  background: repeating-conic-gradient(#4c4851 0deg 3deg, #141318 3deg 12deg);
+  pointer-events: none;
+}
+.harmonizer-dial::before {
+  content: "";
+  position: absolute;
+  inset: 16%;
+  border-radius: 50%;
+  border: 1px solid #b8b6bc;
+  background: conic-gradient(from 16deg, #b4b1b8, #45424a, #9e9aa1, #3b3940, #b4b1b8);
+  box-shadow: 0 2px 4px #000, inset 0 0 4px #fff4;
+}
+.harmonizer-dial::after {
+  content: "";
+  position: absolute;
+  top: 4%;
+  left: calc(50% - 1.5px);
+  width: 3px;
+  height: 39%;
+  border-radius: 3px;
+  background: #fcf8ff;
+  box-shadow: 0 0 3px #000c;
+  transform-origin: 50% 118%;
+  transform: rotate(var(--dial-angle, 0deg));
+}
+.harmonizer-scale {
+  display: flex;
+  justify-content: space-between;
+  width: min(100%, 94px);
+  color: #d7cedd;
+  font-size: 10px;
+}
+.harmonizer-face .knob-val {
+  color: #f1d8ff;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 650px) {
+  .harmonizer-rack { height: auto; }
+  .harmonizer-face { grid-template-columns: repeat(8, minmax(0, 1fr)); row-gap: 12px; }
+  .harmonizer-name { grid-column: span 2; }
+  .harmonizer-face > .fxhost-select { grid-column: span 6; }
+  .harmonizer-face > :is(.ctrl-knob:not(.fxhost-select), .harmonizer-bypass-control) { grid-column: span 2; }
+  .harmonizer-face > .ctrl-knob:nth-child(3) { border-left: 0; }
+  .harmonizer-face::before, .harmonizer-face::after { box-shadow: inset 0 1px 2px #000, 0 1px 0 #9e9aa4; }
+}

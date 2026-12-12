@@ -395,6 +395,7 @@ let firmwareCheckDone   = false;
 let firmwareVersionSeen = null;   // the ASCII string actually reported, or null if no reply arrived
 let firmwareOk          = false;
 let firmwareCheckTimer  = null;
+let rackHasHarmonizer = false;
 
 let pendingManualCapture = false;
 

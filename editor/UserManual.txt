@@ -96,6 +96,12 @@ The amp panel contains model-dependent tone controls. The adjacent card
 contains the amp model, cabinet, microphone, axis, Speaker Breakup and
 True-Z selections. Bright, Tremolo and Sync appear for applicable models.
 
+On the fixed-pitch stereo Harmonizer firmware, open MOD and choose
+Harmonizer to set a named Interval, Mix, Spread and Detune (0 to 12
+cents). The Interval list includes Unison and both directions up to an
+octave. The option appears when the Rack reports
+Harmonizer support over MIDI.
+
 With supported custom firmware 2.0.2 build 150 or later, the cabinet list includes
 User IR. The Mic selector becomes an IR slot selector; Manage IRs… opens the eight
 slots, with Upload and Remove actions. Upload accepts mono or stereo WAV and

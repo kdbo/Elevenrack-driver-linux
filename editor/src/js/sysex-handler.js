@@ -63,6 +63,7 @@ async function parseSysEx(data) {
     case 0x02: return handleSlotConfirm(data);
     case 0x03: return handleSaveRigResponse(data);
     case 0x05: return handlePatchName(data);
+    case 0x20: return handleHarmonizerCatalogue(data);
     case 0x21: return handleChainMap(data);
     case 0x07: return handleRigVolumeBroadcast(data);
     case 0x40: return handleTunerBroadcast(data);
@@ -538,6 +539,18 @@ function armSaveSequence(armed_slot, source, isHardware) {
 // HARDWARE SAFETY / checkInitialPopulateReady (transport.js) for why
 // this gates the startup reveal.
 // ════════════════════════════════════════════════════════════════════
+function handleHarmonizerCatalogue(data) {
+  if (!bridgeMidiReady || rackHasHarmonizer || data.length < 37 ||
+      data[4] !== 0x12 || data[6] !== HARMONIZER_MID || data[data.length - 1] !== 0xF7) return;
+  const descriptor = String.fromCharCode(...data.slice(7, 19));
+  const slotMask = data.slice(19, 24);
+  if (descriptor !== 'DigiPtchHarm' || slotMask.join(',') !== '0,0,0,1,0') return;
+
+  rackHasHarmonizer = true;
+  if (openFxHostSlot === SLOT_MOD) populateFxHostModelSelect(SLOT_MOD);
+  appLog('Rack catalogue: MOD Harmonizer available');
+}
+
 function handleIdentityReply(data) {
   try {
     if (data.length < 15 || data[3] !== 0x06 || data[4] !== 0x02 || data[data.length - 1] !== 0xF7) return;

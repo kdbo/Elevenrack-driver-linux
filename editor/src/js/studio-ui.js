@@ -121,6 +121,7 @@
     if (dom === 'fxloop' || /fx loop/.test(n)) return 'loop';
     if (/comp|dyn3|limit/.test(n)) return 'comp';
     if (/\beq\b|graphic|parametric/.test(n)) return 'eq';
+    if (n === 'harmonizer') return 'harmonizer';
     if (/pitch|octav|harmon/.test(n)) return 'pitch';
     if (/chorus|flang|phas|vibe|trem|roto|vibrato/.test(n)) return 'mod';
     if (dom === 'delay' || /delay|echo/.test(n)) return 'delay';
@@ -142,6 +143,12 @@
       case 'comp':   return box('<path d="M9.5 9 h9 M11.5 7 l-2 2 l2 2 M16.5 7 l2 2 l-2 2" ' + G + '/>');
       case 'eq':     return box('<path d="M10.5 11 v-3 M14 11 v-5 M17.5 11 v-2" ' + G + ' stroke-width="1.8"/>');
       case 'pitch':  return box('<path d="M11 11 v-5 M9 8 l2 -2 l2 2 M17 6 v5 M15 9 l2 2 l2 -2" ' + G + '/>');
+      case 'harmonizer':
+        return open + '<rect x="1" y="9" width="26" height="10" rx="1.5" fill="#222126" stroke="#8c8891"/>'
+          + '<path d="M3 11h1m-1 6h1m20-6h1m-1 6h1" stroke="#a9a5ae"/>'
+          + '<rect x="5.5" y="12.5" width="5" height="3" rx=".5" fill="#111" stroke="#b65de8" stroke-width=".7"/>'
+          + '<circle cx="13.5" cy="14" r="1.4" fill="#c6c2ca"/><circle cx="17.5" cy="14" r="1.4" fill="#c6c2ca"/>'
+          + '<circle cx="21.5" cy="12.7" r=".9" fill="#bb65f4"/><circle cx="21.5" cy="15.7" r=".8" fill="#8b8791"/></svg>';
       case 'wah':
       case 'vol':    return open + '<rect x="3" y="18" width="22" height="6" rx="2" fill="' + c + '" stroke="rgba(0,0,0,.55)"/><path d="M5 19 L23 9 L24.5 15 L6.5 24 Z" fill="#3a3d42" stroke="#0a0a0a"/><path d="M8 20 L21 12.5" stroke="rgba(255,255,255,.35)" stroke-width="1"/></svg>';
       case 'loop':   return open + '<rect x="4" y="8" width="20" height="12" rx="3" fill="' + c + '" stroke="rgba(0,0,0,.55)"/><path d="M8 14 h11 M16.5 11 l3 3 l-3 3" ' + G + '/><circle cx="8" cy="14" r="1.6" fill="#fff"/></svg>';

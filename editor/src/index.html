@@ -2823,9 +2823,10 @@ document.getElementById('delay-model-select').addEventListener('change', functio
 document.getElementById('fxhost-model-select').addEventListener('change', function() {
   var newMid = parseInt(this.value, 10);
   if (isNaN(newMid) || openFxHostSlot === null) return;
-  queueModelSend('fxhost-model-select:' + openFxHostSlot, function(mid) {
-    var slotId = openFxHostSlot;
-    if (slotId === null) return;
+  var slotId = openFxHostSlot;
+  queueModelSend('fxhost-model-select:' + slotId, function(mid) {
+    if (openFxHostSlot !== slotId) return;
+    if (mid === HARMONIZER_MID && (slotId !== SLOT_MOD || !rackHasHarmonizer)) return;
     var blk = currentChain.find(function(b) { return b.slotId === slotId; });
     var oldModel = blk ? FX1_MODEL_BY_MID[blk.modelId] : null;
     if (oldModel && typeof blockCacheSave === 'function') {

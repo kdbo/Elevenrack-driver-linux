@@ -90,6 +90,8 @@ const CMD_RIG_DESC = 0x21;
 // sends — almost certainly the actual root cause of gate/patch-state
 // pulls being unreliable all along. Corrected to match exactly.
 const REQU_CHAIN_MAP  = 'F0 13 0B 0F 01 21 F7';
+const REQU_HARMONIZER = 'F0 13 0B 0F 01 20 41 F7';
+const HARMONIZER_MID = 0x41;
 const REQU_SEND_PATCH = 'F0 13 0B 0F 01 01 F7';
 const REQU_PATCH_NAME = 'F0 13 0B 0F 01 05 F7';
 const REQU_RIG_VOL    = 'F0 13 0B 0F 01 07 F7';
@@ -328,7 +330,8 @@ const MODEL_NAMES = {
   0x3D: 'LineS In',
   0x3E: 'DigitalL In',
   0x3F: 'DigitalR In',
-  0x40: 'DigitalS In'
+  0x40: 'DigitalS In',
+  [HARMONIZER_MID]: 'Harmonizer'
 };
 
 // ── Does this model OUTPUT stereo?
@@ -399,6 +402,7 @@ const MODEL_OUT_STEREO = {
   0x30: true,  // FX Loop
   0x31: false, // FX Loop
   0x32: true,  // FX Loop
+  [HARMONIZER_MID]: true,
 };
 
 // ── Per-amp tone knob paramLo table — confirmed via Wireshark 7/14/2026.
@@ -2526,6 +2530,29 @@ const FX1_MODELS = [
     ]
   },
 ];
+// The fixed-pitch stereo b154 variant uses four parameters after bypass.
+const HARMONIZER_INTERVALS = [
+  'Unison', 'Minor Second', 'Major Second', 'Minor Third', 'Major Third',
+  'Perfect Fourth', 'Tritone', 'Perfect Fifth', 'Minor Sixth', 'Major Sixth',
+  'Minor Seventh', 'Major Seventh', 'Octave'
+];
+FX1_MODELS.push({
+  mid: HARMONIZER_MID, name: 'Harmonizer', captured: true,
+  paramLos: [0x02, 0x03, 0x04, 0x05],
+  rows: [[
+    {label:'Interval', lo:0x02, select:true, options:Array.from({length:25}, (_, step) => {
+      const interval = step - 12;
+      return {
+        label: (interval < 0 ? '− ' : interval > 0 ? '+ ' : '') +
+          HARMONIZER_INTERVALS[Math.abs(interval)],
+        v127: Math.round(step * 127 / 24)
+      };
+    })},
+    {label:'Mix', lo:0x03, unit:'%', max:100, display:v => Math.round(v * 100 / 127) + '%'},
+    {label:'Spread', lo:0x04, unit:'%', max:100, display:v => Math.round(v * 100 / 127) + '%'},
+    {label:'Detune', lo:0x05, unit:'¢', max:12, display:v => Math.round(v * 12 / 127) + ' ¢'}
+  ]]
+});
 const FX1_MODEL_BY_MID = {};
 FX1_MODELS.forEach(function(m) {
   (m.mids || [m.mid]).forEach(function(mid) { FX1_MODEL_BY_MID[mid] = m; });
