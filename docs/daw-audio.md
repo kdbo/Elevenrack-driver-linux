@@ -60,6 +60,17 @@ be unnecessary. See the [official pw-jack documentation](https://docs.pipewire.o
 Sandboxed applications can require additional audio permissions or integration;
 these launch instructions describe native Linux applications.
 
+## Re-amp a dry track
+
+1. Route the dry track to **Re-Amp L/R** (USB playback channels 3/4).
+2. In Eleven Rack Control, set **Rig Input** to **Re-Amp**.
+3. Record **Eleven Rig L/R** (USB capture channels 3/4) on a separate track.
+   Route that track to **Main Out L/R** if you want to monitor it in the DAW.
+
+Set **Rig Input** back to **Guitar** when you return to playing through the
+front-panel guitar input. See the [Avid Eleven Rack User Guide](https://www.bhphotovideo.com/lit_files/117625.pdf#page=92)
+for the hardware re-amping workflow.
+
 ## Sample rate and buffer size
 
 With this setup, PipeWire manages the shared audio graph. The **Buffer size**

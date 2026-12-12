@@ -3,8 +3,8 @@
 Install the package set built for your distribution and architecture. The
 `eleven-rack-driver` package includes the patched DKMS audio driver, Eleven Rack
 Control, the PipeWire backend and audio configuration. The optional
-`eleven-rack-editor-linux` package provides the rig Editor and Linux MIDI bridge.
-Node.js and npm are not required to run the packaged Editor.
+`eleven-rack-editor-linux` package provides the Tauri-based rig Editor with native ALSA MIDI.
+The packaged Editor runs without Node.js, npm or Cargo.
 
 These are experimental beta packages. A successful package build or driver load
 is not a complete hardware audio test. See the
@@ -82,7 +82,6 @@ internet access. If the running kernel shows `NOT built`, the Rack keeps using
 the standard driver: fix the cause shown and run
 `sudo dnf reinstall eleven-rack-driver`. The package set records its supported
 PipeWire version; obtain an updated set before upgrading PipeWire beyond it.
-The Editor needs the matching Fedora Python ABI.
 
 ## CentOS Stream 10
 
@@ -156,11 +155,11 @@ buffer settings and the full channel mapping.
 Select the Eleven Rack in your desktop sound settings for desktop playback.
 For a JACK-capable DAW on PipeWire, use its JACK compatibility layer so the DAW
 and desktop can share the device. See [DAW setup](docs/daw-audio.md),
-[REAPER setup](docs/reaper.md) and the [Editor guide](editor/README.md).
+[REAPER setup](docs/reaper.md) and the [Editor guide](editor-tauri/README.md).
 
 ## Updates and removal
 
-Control and the Linux Editor check for newer published packages at startup.
+Control checks for newer published packages at startup.
 Successful checks are cached for 24 hours. Use **About → Check for updates** to
 check immediately. Beta installations also see newer beta releases; stable
 installations only see stable releases.
@@ -171,7 +170,9 @@ install…** shows the package name, installation command and an **Open download
 page** button. Download and verify the files, check the release requirements,
 then run the proposed command yourself. Nothing is downloaded or installed by
 the update checker. Driver updates require a reboot; close the Editor before
-installing its update and reopen it afterward.
+installing its update and reopen it afterward. Download Editor updates from
+[GitHub Releases](https://github.com/kdbo/Elevenrack-driver-linux/releases)
+and install the package for your distribution.
 
 Checks use the public GitHub releases API and require internet access. A failed
 background check does not interrupt audio or MIDI; a manual check reports the
