@@ -973,6 +973,15 @@ function sendInputSelectorQuery() {
   appLog('sendInputSelectorQuery: reading global input selector (01 3D)');
   return sendHex('F0 13 0B 0F 01 3D F7');
 }
+
+function sendReampInput() {
+  if (!bridgeMidiReady) {
+    setStatus('Bridge MIDI not connected');
+    return;
+  }
+  // CMD 0x3D sets the global Rig Input. Read it back to update the UI.
+  if (sendHex('F0 13 0B 0F 00 3D 01 F7')) sendInputSelectorQuery();
+}
 // ── CMD 0x3C — FX Loop routing (GLOBAL). Query/set/broadcast, same shape as
 // 0x3D. QUERY: F0 13 0B 0F 01 3C F7 -> reply 12 3C [val] (value at data[6]).
 // SET: F0 13 0B 0F 00 3C [val] F7. BROADCAST/echo on change: 02 3C [val].
