@@ -1,7 +1,8 @@
 # Linux editor investigation
 
-Reviewed on 2026-10-09. The editor remains separate from the audio-driver
-package. The first Linux port now lives in [editor/](../editor/README.md).
+This investigation records the first Linux port as reviewed on 2026-10-09.
+See the [Tauri editor guide](../editor-tauri/README.md) for the current editor,
+which ships separately from the audio driver.
 
 ## Upstream comparison
 

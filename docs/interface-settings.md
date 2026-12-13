@@ -73,7 +73,9 @@ updating. An older running bridge reports an error rather than being bypassed.
 
 Rig Input uses ALSA USB MIDI and accepts only the reference driver's known
 values: guitar, reamp, mic, line-l, line-r, line-lr, digital-l, digital-r,
-digital-lr. Reading the current Rig Input was hardware tested and returned
+digital-lr. Select **Re-Amp** (`reamp`) to feed the rig from the USB playback
+pair **Re-Amp L/R**. See [DAW routing](daw-audio.md#re-amp-a-dry-track).
+Reading the current Rig Input was hardware tested and returned
 guitar. Writes include a readback but have not yet been hardware tested here.
 
 Patch 0004 creates the standard ALSA mixer for interface 1 and names the

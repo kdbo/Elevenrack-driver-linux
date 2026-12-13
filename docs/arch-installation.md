@@ -5,7 +5,7 @@ packages, without publishing a release:
 
 - `eleven-rack-driver`: the patched DKMS driver, Control, PipeWire latency
   backend with the Ubuntu measurement defaults, and all audio/service configuration.
-- `eleven-rack-editor-linux`: the Electron editor and Linux MIDI bridge.
+- `eleven-rack-editor-linux`: the Tauri rig editor with native ALSA MIDI.
 
 ## Manual GitHub build
 

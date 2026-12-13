@@ -36,8 +36,8 @@ Project development and Linux integration: **Koen de Boevé**.
 
 ## Editor projects reviewed
 
-The Linux editor in `editor/` is based on the macOS Eleven Edit fork. Its
-upstream license and notices are preserved there. Other editor projects below
+The Tauri editor reuses the Eleven Edit interface in `editor/src/`, which is
+based on the macOS fork. Upstream license and notices are preserved in `editor/`. Other editor projects below
 remain references only.
 
 - **Charles Wardick — [Eleven-Edit](https://github.com/CharlesWardick/Eleven-Edit).**

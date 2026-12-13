@@ -1,7 +1,6 @@
 # Eleven Rack Editor — Tauri/Rust
 
-The Linux editor shipped in the distribution packages since 0.1.2 beta13,
-replacing the Electron editor. The existing HTML/CSS/JavaScript interface is
+Distribution packages have shipped the Tauri editor since 0.1.2 beta13. The existing HTML/CSS/JavaScript interface is
 reused from `../editor/src`; the native application host, MIDI transport and
 VU-meter levels are Rust. The editor and kernel audio driver remain separate
 packages.
@@ -136,8 +135,8 @@ Locally checked on 2026-10-16, Ubuntu / kernel `7.0.0-38-generic`:
   installed by the build and uses the separate preview identity. The package
   declares ALSA alongside the generated GTK/WebKit runtime dependencies.
 
-The CI workflow repeats build/tests and runs the GUI check under Xvfb with MIDI
-disabled. It is prepared here; remote CI execution has not been validated.
+The [Tauri editor workflow](../.github/workflows/tauri-editor.yml) builds and
+tests the editor and runs the GUI check under Xvfb with MIDI disabled.
 
 ## Remaining acceptance work
 

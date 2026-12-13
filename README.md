@@ -49,6 +49,10 @@ and replaces the misleading surround profile for this device:
 | Digital In L/R | Digital Out L/R |
 | Line In L/R | |
 
+**Re-Amp** is also a selectable **Rig Input** source. It feeds the rig from
+the USB playback pair **Re-Amp L/R** (channels 3/4). See
+[DAW routing](docs/daw-audio.md#re-amp-a-dry-track) to record the processed signal.
+
 ALSA provides the driver; PipeWire and WirePlumber handle desktop audio and
 routing above it. Applications opening ALSA directly may still show channel
 numbers rather than these names. See [the investigation](docs/investigation.md)
@@ -204,12 +208,13 @@ Matching kernel sources and headers are required. See
 
 ## Eleven Rack Editor
 
-The separate Linux editor is in [editor/](editor/README.md). It provides a rig
-interface, preset browsing and transfer controls, and a tuner. Tuner note
+The separate Linux editor uses [Tauri and Rust](editor-tauri/README.md), with
+native ALSA MIDI and the shared interface from `editor/src`. It provides rig
+editing, preset browsing and transfer controls, and a tuner. Tuner note
 recognition and reference-frequency changes have been confirmed on hardware;
 editing and preset writes still need broader validation.
 
-See [the editor guide](editor/README.md) for startup, packaging, and use, and
+See [the editor guide](editor-tauri/README.md) for startup, packaging, and use, and
 [the editor investigation](docs/editor.md) for its upstream ancestry and
 protocol research.
 

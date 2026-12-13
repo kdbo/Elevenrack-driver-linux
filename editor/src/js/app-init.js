@@ -245,9 +245,13 @@ async function init() {
   });
 
   // ── Input selector ──
-  const INPUT_BTNS = ['btn-input-guitar','btn-input-mic','btn-input-line','btn-input-dig'];
+  const INPUT_BTNS = ['btn-input-guitar','btn-input-mic','btn-input-line','btn-input-dig','btn-input-reamp'];
   INPUT_BTNS.forEach(id => {
     document.getElementById(id).addEventListener('click', function() {
+      if (id === 'btn-input-reamp') {
+        sendReampInput();
+        return;
+      }
       INPUT_BTNS.forEach(bid => document.getElementById(bid).classList.remove('active'));
       this.classList.add('active');
       sendCC(parseInt(this.dataset.cc), parseInt(this.dataset.ccval));

@@ -874,10 +874,12 @@ function valToAmpVol(v127) {
 // ════════════════════════════════════════════════════════════════════
 function setInputButtons(inputVal) {
   const isGuitar = (inputVal === 0x00);
+  const isReamp  = (inputVal === 0x01);
   const isMic    = (inputVal === 0x02);
   const isLine   = (inputVal === 0x03 || inputVal === 0x04 || inputVal === 0x05);
   const isDig    = (inputVal === 0x06 || inputVal === 0x07 || inputVal === 0x08);
   document.getElementById('btn-input-guitar').classList.toggle('active', isGuitar);
+  document.getElementById('btn-input-reamp').classList.toggle('active',  isReamp);
   document.getElementById('btn-input-mic').classList.toggle('active',    isMic);
   document.getElementById('btn-input-line').classList.toggle('active',   isLine);
   document.getElementById('btn-input-dig').classList.toggle('active',    isDig);
@@ -887,7 +889,7 @@ function setInputButtons(inputVal) {
   // drift out of sync with them.
   const cloneEl = document.getElementById('chain-input-wrap');
   if (cloneEl) {
-    cloneEl.textContent = isGuitar ? 'GUITAR' : isMic ? 'MIC' : isLine ? 'LINE' : isDig ? 'DIGITAL' : '--';
+    cloneEl.textContent = isGuitar ? 'GUITAR' : isReamp ? 'RE-AMP' : isMic ? 'MIC' : isLine ? 'LINE' : isDig ? 'DIGITAL' : '--';
   }
 }
 

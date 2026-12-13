@@ -1,4 +1,9 @@
-# Eleven Rack Editor for Linux
+# Original Electron port of Eleven Rack Editor
+
+The [Tauri editor](../editor-tauri/README.md) is the current Linux application.
+It stages the shared HTML, CSS and JavaScript from `editor/src`. The Electron
+launcher, Python MIDI bridge and build instructions below document the original
+Linux port.
 
 Initial Linux port of Charles Wardick's Eleven Edit, based on Damilola Olalere's
 macOS fork at `3b543c89eac5418b12721cd72445f2c2ef6fcc5c`.
