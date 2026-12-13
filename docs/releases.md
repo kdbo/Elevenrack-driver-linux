@@ -16,7 +16,7 @@ See the [Tauri editor guide](../editor-tauri/README.md) for local builds.
 The distribution package workflows live in the private
 [ElevenRack-builds repository](https://github.com/kdbo/ElevenRack-builds).
 `VERSION` records the release version, using Debian notation such as
-`0.1.2~rc6` for tag `v0.1.2-rc6`.
+`0.1.2~rc7` for tag `v0.1.2-rc7`.
 
 The [installation guide](../INSTALLATION.md) covers downloading, verifying and
 installing the published driver and Tauri editor packages for each distribution.
